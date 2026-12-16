@@ -20,6 +20,8 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 
 import androidx.webkit.WebViewAssetLoader;
 
@@ -86,9 +88,21 @@ public class MainActivity extends Activity {
         setContentView(webView);
         hideSystemBars();
 
+        // Android 13+: the back button/gesture comes through this callback.
+        // Apps targeting Android 16 no longer receive onBackPressed().
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            OnBackInvokedCallback callback = this::handleBack;
+            backCallback = callback;
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback);
+        }
+
         initTts();
         webView.loadUrl(START_URL);
     }
+
+    /** Kept as Object so the class still loads on Android versions before 13. */
+    private Object backCallback;
 
     private void initTts() {
         tts = new TextToSpeech(this, status -> {
@@ -233,6 +247,15 @@ public class MainActivity extends Activity {
     @SuppressWarnings("deprecation")
     @Override
     public void onBackPressed() {
+        // Android 8 to 12 (newer versions use the callback above).
+        handleBack();
+    }
+
+    private void handleBack() {
+        if (webView == null) {
+            finish();
+            return;
+        }
         // Let the game decide: close a panel, go back to the menu, or quit.
         webView.evaluateJavascript("(window.handleBack && window.handleBack()) ? 'yes' : 'no'", value -> {
             if (value == null || !value.contains("yes")) {
@@ -263,6 +286,9 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (backCallback != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback((OnBackInvokedCallback) backCallback);
+        }
         if (tts != null) {
             tts.stop();
             tts.shutdown();

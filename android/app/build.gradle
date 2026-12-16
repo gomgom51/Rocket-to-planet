@@ -4,25 +4,39 @@ plugins {
 
 android {
     namespace 'fr.fusee.planetes'
-    compileSdk 35
+    // Google Play requires apps to target Android 16 (API 36) since 31 August 2026.
+    compileSdk 36
 
     defaultConfig {
         applicationId 'fr.fusee.planetes'
         minSdk 26
-        targetSdk 35
-        versionCode 3
-        versionName '3.0'
+        targetSdk 36
+        // Every upload to Google Play needs a bigger versionCode: the store
+        // workflow passes -PversionCode=<number> (see RELEASE.md).
+        versionCode((project.findProperty('versionCode') ?: '3') as int)
+        versionName((project.findProperty('versionName') ?: '3.0') as String)
     }
 
-    // The APK is signed with a fixed debug key kept in the repository, so a
-    // new version can be installed over the previous one (settings and
-    // visited planets are kept). It is NOT meant for the Play Store.
     signingConfigs {
+        // The family APK is signed with a fixed debug key kept in the
+        // repository, so a new version can be installed over the previous one
+        // (settings and visited planets are kept). Google Play refuses it.
         family {
             storeFile file('family-debug.keystore')
             storePassword 'android'
             keyAlias 'androiddebugkey'
             keyPassword 'android'
+        }
+        // Google Play "upload key". It is never stored in the repository: the
+        // store workflow writes it from GitHub secrets and passes its path and
+        // passwords in these environment variables (see RELEASE.md).
+        if (System.getenv('PLAY_UPLOAD_KEYSTORE')) {
+            play {
+                storeFile file(System.getenv('PLAY_UPLOAD_KEYSTORE'))
+                storePassword System.getenv('PLAY_UPLOAD_STORE_PASSWORD')
+                keyAlias System.getenv('PLAY_UPLOAD_KEY_ALIAS')
+                keyPassword System.getenv('PLAY_UPLOAD_KEY_PASSWORD')
+            }
         }
     }
 
@@ -32,7 +46,7 @@ android {
         }
         release {
             minifyEnabled false
-            signingConfig signingConfigs.family
+            signingConfig signingConfigs.findByName('play') ?: signingConfigs.family
         }
     }
 

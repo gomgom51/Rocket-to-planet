@@ -1,0 +1,57 @@
+# iOS app (iPhone) that shows the game of ../web in a full-screen WKWebView.
+# The Xcode project is generated from this file by XcodeGen
+# (https://github.com/yonaskolb/XcodeGen), on a Mac or in the GitHub workflow
+# .github/workflows/ios.yml:
+#   brew install xcodegen && cd ios && xcodegen generate
+name: FuseePlanetes
+options:
+  bundleIdPrefix: fr.fusee
+  deploymentTarget:
+    iOS: "16.0"
+  developmentLanguage: fr
+settings:
+  base:
+    MARKETING_VERSION: "3.0"
+    CURRENT_PROJECT_VERSION: "3"
+targets:
+  FuseePlanetes:
+    type: application
+    platform: iOS
+    scheme: {}
+    sources:
+      - path: FuseePlanetes
+      # The game itself, copied as a folder into the app.
+      - path: ../web
+        type: folder
+        buildPhase: resources
+    info:
+      path: FuseePlanetes/Info.plist
+      properties:
+        CFBundleDisplayName: Fusée Planètes
+        CFBundleDevelopmentRegion: fr
+        CFBundleLocalizations: [fr, en]
+        LSRequiresIPhoneOS: true
+        ITSAppUsesNonExemptEncryption: false
+        UIStatusBarHidden: true
+        UIViewControllerBasedStatusBarAppearance: true
+        UIRequiresFullScreen: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+          UIImageName: LaunchIcon
+          UIImageRespectsSafeAreaInsets: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: fr.fusee.planetes
+        PRODUCT_NAME: FuseePlanetes
+        # iPhone only for the first release (it also runs on iPad, in an
+        # iPhone-sized window), so the store only asks for iPhone screenshots.
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: false
+        CODE_SIGN_STYLE: Automatic
+        # Set by the workflow from the DEVELOPMENT_TEAM secret, or in Xcode.
+        DEVELOPMENT_TEAM: ""
