@@ -39,9 +39,8 @@ public class MainActivity extends Activity {
     private WebView webView;
     private TextToSpeech tts;
     private volatile boolean ttsReady = false;
-    /** Language asked by the game: "fr" or "en". */
-    private volatile String voiceLang =
-            "fr".equals(Locale.getDefault().getLanguage()) ? "fr" : "en";
+    /** Language asked by the game: "fr", "en" or "ro". */
+    private volatile String voiceLang = gameLanguage(Locale.getDefault().getLanguage());
     private volatile String appliedLang = null;
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -104,6 +103,11 @@ public class MainActivity extends Activity {
     /** Kept as Object so the class still loads on Android versions before 13. */
     private Object backCallback;
 
+    /** French, Romanian, or English for any other language (like the game's "auto"). */
+    private static String gameLanguage(String lang) {
+        return "fr".equals(lang) || "ro".equals(lang) ? lang : "en";
+    }
+
     private void initTts() {
         tts = new TextToSpeech(this, status -> {
             if (status != TextToSpeech.SUCCESS) return;
@@ -134,7 +138,8 @@ public class MainActivity extends Activity {
         if (tts == null) return;
         String lang = voiceLang;
         Locale sys = Locale.getDefault();
-        Locale wanted = "en".equals(lang) ? Locale.US : Locale.FRANCE;
+        Locale wanted = "en".equals(lang) ? Locale.US
+                : "ro".equals(lang) ? new Locale("ro", "RO") : Locale.FRANCE;
         if (lang.equals(sys.getLanguage()) && !sys.getCountry().isEmpty()) {
             try {
                 wanted = new Locale.Builder().setLanguage(lang).setRegion(sys.getCountry()).build();
@@ -144,7 +149,8 @@ public class MainActivity extends Activity {
         }
         int r = tts.setLanguage(wanted);
         if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) {
-            tts.setLanguage("en".equals(lang) ? Locale.ENGLISH : Locale.FRENCH);
+            tts.setLanguage("en".equals(lang) ? Locale.ENGLISH
+                    : "ro".equals(lang) ? new Locale("ro") : Locale.FRENCH);
         }
         pickBestVoice(lang, wanted.getCountry());
         appliedLang = lang;
@@ -195,10 +201,10 @@ public class MainActivity extends Activity {
             if (r != TextToSpeech.SUCCESS) notifyDone(id);
         }
 
-        /** Called by the game with "fr" or "en". */
+        /** Called by the game with "fr", "en" or "ro". */
         @JavascriptInterface
         public void setLanguage(String lang) {
-            String l = "en".equals(lang) ? "en" : "fr";
+            String l = gameLanguage(lang);
             voiceLang = l;
             if (ttsReady && !l.equals(appliedLang)) {
                 if (tts != null) tts.stop();

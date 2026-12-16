@@ -1,12 +1,14 @@
-// Game language: French (sentences in data.js) or English (lang/en.js).
-// "auto" follows the phone's language: French if it is set to French,
-// English otherwise. Parents can force it in the settings.
+// Game language: French (sentences in data.js), English (lang/en.js) or
+// Romanian (lang/ro.js). "auto" follows the phone's language: French or
+// Romanian if it is set to one of them, English otherwise. Parents can force
+// it in the settings.
 //
 // The texts are swapped in place in the objects exported by data.js
 // (PLANETS, TEXT…), so the rest of the game simply reads them as before.
 
 import { PLANETS, NUMBERS, FEATURES, QUIZZES, COLORS, DECORS, TEXT } from './data.js';
 import EN from './lang/en.js';
+import RO from './lang/ro.js';
 import { settings } from './settings.js';
 
 // French texts, copied once from data.js so that we can switch back.
@@ -23,16 +25,21 @@ const FR = {
 };
 
 export let LANG = 'fr';
+// Translations of the French texts, by language code.
+const LANGS = { en: EN, ro: RO };
+export const LANGUAGES = ['fr', 'en', 'ro'];
+const APP_NAMES = { fr: 'Fusée Planètes', en: 'Planet Rocket', ro: 'Racheta Planetelor' };
 const listeners = [];
 
 export function resolveLang(pref = settings.lang) {
-  if (pref === 'fr' || pref === 'en') return pref;
+  if (LANGUAGES.includes(pref)) return pref;
   const langs = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || 'fr'];
-  return /^fr\b/i.test(langs[0] || '') ? 'fr' : 'en';
+  const first = (langs[0] || '').toLowerCase().slice(0, 2);
+  return LANGUAGES.includes(first) ? first : 'en';
 }
 
 function applyTexts(lang) {
-  const L = lang === 'en' ? EN : FR;
+  const L = LANGS[lang] || FR;
   for (const [id, p] of Object.entries(PLANETS)) {
     const t = { ...FR.planets[id], ...((L.planets && L.planets[id]) || {}) };
     p.name = t.name;
@@ -74,24 +81,24 @@ export function applyDomTexts() {
       document.querySelectorAll(attrSelector(name)).forEach((el) => { frDom[name][el.dataset[name]] = get(el); });
     }
   }
-  const en = LANG === 'en';
+  const L = LANGS[LANG];
   document.documentElement.lang = LANG;
-  document.title = en ? EN.ui.title : frDom.title;
+  document.title = L ? L.ui.title : frDom.title;
   // Browser version: name of the app when it is added to the home screen
   const manifest = document.getElementById('manifest');
   if (manifest) manifest.setAttribute('href', `manifest-${LANG}.webmanifest`);
   const appTitle = document.querySelector('meta[name="apple-mobile-web-app-title"]');
-  if (appTitle) appTitle.setAttribute('content', en ? 'Planet Rocket' : 'Fusée Planètes');
+  if (appTitle) appTitle.setAttribute('content', APP_NAMES[LANG]);
   for (const [name, , set] of ATTRS) {
     document.querySelectorAll(attrSelector(name)).forEach((el) => {
       const key = el.dataset[name];
-      const v = en && EN.ui[key] != null ? EN.ui[key] : frDom[name][key];
+      const v = L && L.ui[key] != null ? L.ui[key] : frDom[name][key];
       if (v != null) set(el, v);
     });
   }
 }
 
-/** Change the language ('auto' | 'fr' | 'en'): texts, page and voice. */
+/** Change the language ('auto' | 'fr' | 'en' | 'ro'): texts, page and voice. */
 export function setLanguage(pref) {
   settings.lang = pref;
   applyTexts(resolveLang(pref));
@@ -101,9 +108,10 @@ export function setLanguage(pref) {
 
 export function onLanguageChange(fn) { listeners.push(fn); }
 
-// Locale for dates (and the voice): French, or the phone's English variant.
+// Locale for dates (and the voice): French, Romanian, or the phone's English variant.
 export function locale() {
   if (LANG === 'fr') return 'fr-FR';
+  if (LANG === 'ro') return 'ro-RO';
   const l = navigator.language || '';
   return /^en[-_]/i.test(l) ? l.replace('_', '-') : 'en-US';
 }

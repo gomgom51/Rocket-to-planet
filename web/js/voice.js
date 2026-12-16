@@ -20,7 +20,7 @@ window.__speechDone = (id) => {
 
 // Best browser voice for the language. Natural/online voices (Edge, Chrome,
 // Safari "enhanced") sound much better than the old robotic ones, the exact
-// variant is preferred (fr-FR, or the phone's English such as en-GB), and
+// variant is preferred (fr-FR, ro-RO, or the phone's English such as en-GB), and
 // Apple's joke voices (Albert, Bubbles, Zarvox…) are never used: without a
 // good voice, the browser's default voice for the language is used.
 const NOVELTY = /\b(albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|good news|hysterical|jester|organ|superstar|trinoids|whisper|wobble|zarvox|junior|ralph|fred|kathy|princess|bruce|agnes|vicki|eddy|flo|grandma|grandpa|grand-m[eè]re|grand-p[eè]re|reed|rocko|sandy|shelley)\b/i;
@@ -28,6 +28,7 @@ const NICE = /natural|neural|online|enhanced|premium|siri/i;
 const KNOWN = {
   fr: /google|denise|vivienne|eloise|henri|audrey|aur[eé]lie|marie|thomas|am[eé]lie/i,
   en: /google|aria|jenny|ava|samantha|karen|serena|kate|moira|tessa|daniel|libby|sonia/i,
+  ro: /google|alina|emil|ioana|andrei/i,
 };
 export function pickVoice(voices, lang, loc) {
   const exact = new RegExp('^' + loc.replace('-', '[-_]') + '$', 'i');

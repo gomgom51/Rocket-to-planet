@@ -29,7 +29,7 @@ targets:
       properties:
         CFBundleDisplayName: Fusée Planètes
         CFBundleDevelopmentRegion: fr
-        CFBundleLocalizations: [fr, en]
+        CFBundleLocalizations: [fr, en, ro]
         LSRequiresIPhoneOS: true
         ITSAppUsesNonExemptEncryption: false
         UIStatusBarHidden: true

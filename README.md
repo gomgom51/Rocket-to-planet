@@ -60,9 +60,9 @@ Les planètes déjà visitées reçoivent une étoile dorée dans le menu.
   cherchée (« Saturne a de magnifiques anneaux »).
 * **Tout est lu à voix haute** (voix du téléphone). Le bouton 🔊 de la
   boîte de texte répète la question.
-* **En français ou en anglais** : le jeu suit la langue du téléphone (français
-  si le téléphone est en français, anglais sinon). On peut aussi la choisir
-  dans les réglages.
+* **En français, en anglais ou en roumain** : le jeu suit la langue du
+  téléphone (français ou roumain si le téléphone est dans l’une de ces
+  langues, anglais sinon). On peut aussi la choisir dans les réglages.
 * **Sons doux** : pas de bruit soudain ni fort (l’hyperacousie est fréquente). Le
   grondement du décollage monte progressivement. Le volume se règle.
 * **Grands boutons**, toujours au même endroit (Oui à gauche en vert, Non à droite).
@@ -76,7 +76,7 @@ Les planètes déjà visitées reçoivent une étoile dorée dans le menu.
 Roue dentée ⚙ en haut à droite de l’écran d’accueil :
 
 * **Prénom** de l’enfant (« Bravo Léa ! »)
-* **Langue / Language** : Auto (suit le téléphone), Français ou English
+* **Langue / Language / Limbă** : Auto (suit le téléphone), Français, English ou Română
 * Voix on/off, sons on/off, musique on/off, volume
 * Compte à rebours de **5 ou 10**
 * **Nombre de planètes à passer** avant la bonne : 0, 1, 2, 3 ou au hasard
@@ -142,7 +142,7 @@ publicité, aucune donnée envoyée).
 
 Paramètres Android → *Accessibilité* (ou *Système → Langues*) → **Synthèse
 vocale** : choisir le moteur Google et installer la voix **Français (France)**
-(ou **English** pour jouer en anglais).
+(ou **English** pour jouer en anglais, **Română (România)** pour jouer en roumain).
 
 ## Essayer dans un navigateur (ordinateur)
 
@@ -180,7 +180,8 @@ formulaires des stores dans [store/listing.md](store/listing.md).
   * `js/data.js` : les planètes et **toutes les phrases** du jeu en français
     (faciles à modifier).
   * `js/lang/en.js` : les mêmes phrases en anglais.
-  * `js/i18n.js` : le choix de la langue (français ou anglais).
+  * `js/lang/ro.js` : les mêmes phrases en roumain.
+  * `js/i18n.js` : le choix de la langue (français, anglais ou roumain).
   * `js/scenes.js` : les scènes 3D (accueil, pas de tir, voyage, carte de victoire).
   * `js/encounters.js` : les rencontres pendant le voyage.
   * `js/activities.js` : les activités à l’arrivée (Mars, Saturne, la Lune).
