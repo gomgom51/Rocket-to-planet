@@ -65,47 +65,92 @@ export function cometGeometry(radius) {
   return g;
 }
 
-export function tailMaterial(c0, c1, alpha) {
-  return new THREE.ShaderMaterial({
-    uniforms: { uC0: { value: new THREE.Color(c0) }, uC1: { value: new THREE.Color(c1) }, uAlpha: { value: alpha }, uTime: { value: 0 } },
+// A comet tail as seen in photographs: a soft ribbon that always faces the
+// camera (it turns around its own axis), starting at the head and widening
+// along +Y. `bend` curves it sideways (the dust tail lags behind the comet).
+// `kind` 0: broad dust tail, smooth with faint streaks; 1: thin ion tail
+// made of a few wavy streamers.
+function tailRibbon({ length, width0, width1, bend = 0, c0, c1, alpha, kind }) {
+  const g = new THREE.PlaneGeometry(2, 1, 8, 96);
+  g.translate(0, 0.5, 0);
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {
+      uLen: { value: length }, uW0: { value: width0 }, uW1: { value: width1 }, uBend: { value: bend },
+      uC0: { value: new THREE.Color(c0) }, uC1: { value: new THREE.Color(c1) },
+      uAlpha: { value: alpha }, uTime: { value: 0 }, uKind: { value: kind },
+    },
     vertexShader: `
-      varying vec2 vUv; varying vec3 vN; varying vec3 vV;
-      void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz);
-        gl_Position = projectionMatrix * mv; }`,
+      uniform float uLen; uniform float uW0; uniform float uW1; uniform float uBend;
+      varying vec2 vUv;
+      void main() {
+        float s = position.y;
+        vec3 center = vec3(uBend * s * s * uLen, s * uLen, 0.0);
+        vec3 tang = normalize(vec3(2.0 * uBend * s * uLen, uLen, 0.0));
+        vec3 camL = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;
+        vec3 side = cross(tang, normalize(camL - center));
+        float sl = length(side);
+        side = sl > 1e-4 ? side / sl : vec3(1.0, 0.0, 0.0);
+        float w = mix(uW0, uW1, pow(s, 0.65));
+        vUv = vec2(position.x, s);
+        gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(center + side * position.x * w, 1.0);
+      }`,
     fragmentShader: `
-      uniform vec3 uC0; uniform vec3 uC1; uniform float uAlpha; uniform float uTime;
-      varying vec2 vUv; varying vec3 vN; varying vec3 vV;
-      void main(){
-        float t = vUv.y; // 1 at the nucleus, 0 at the far end
-        float a = pow(t, 1.3) * pow(abs(dot(vN, vV)), 1.2) * uAlpha;
-        a *= 0.85 + 0.15 * sin(uTime * 2.0 + t * 12.0);
-        vec3 c = mix(uC1, uC0, t);
+      uniform vec3 uC0; uniform vec3 uC1; uniform float uAlpha; uniform float uTime; uniform float uKind;
+      varying vec2 vUv;
+      void main() {
+        float s = vUv.y;
+        float x = vUv.x;
+        float head = smoothstep(0.0, 0.05, s);
+        float a;
+        if (uKind < 0.5) {
+          // dust: bright near the head, soft edges, faint fanning streaks
+          float prof = exp(-x * x * 2.6);
+          float streaks = 0.82 + 0.18 * sin(x * 21.0 + s * 5.0) * sin(x * 9.0 - s * 3.0 + 1.3);
+          float edge = 0.35 * exp(-pow((x - 0.62) * 5.0, 2.0)); // brighter leading edge
+          a = (prof * streaks + edge * prof) * pow(1.0 - s, 1.7);
+        } else {
+          // ion: a central streamer and two thinner wavy ones
+          float w1 = 0.38 + 0.08 * sin(s * 9.0 + uTime * 0.8);
+          float w2 = -0.42 + 0.07 * sin(s * 7.0 - uTime * 0.6 + 2.0);
+          float prof = exp(-x * x * 18.0) + 0.55 * exp(-pow((x - w1) * 9.0, 2.0)) + 0.45 * exp(-pow((x - w2) * 10.0, 2.0));
+          prof *= 0.85 + 0.15 * sin(s * 40.0 - uTime * 2.0);
+          a = prof * pow(1.0 - s, 1.1);
+        }
+        a *= head * uAlpha;
+        vec3 c = mix(uC0, uC1, smoothstep(0.0, 0.7, s));
         gl_FragColor = vec4(c * a, a);
       }`,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
   });
+  const mesh = new THREE.Mesh(g, mat);
+  mesh.frustumCulled = false; // the shader moves the vertices
+  return mesh;
 }
 
-// A long cone with its tip at the origin, widening towards +Y.
-export function tailCone(radius, length, mat) {
-  const g = new THREE.ConeGeometry(radius, length, 32, 1, true);
-  g.rotateX(Math.PI);
-  g.translate(0, length / 2, 0);
-  return new THREE.Mesh(g, mat);
-}
-
-// Comet tails + coma, oriented away from the Sun with setSun().
+// Tails and glowing head (coma) of a comet, like in photographs. The tails
+// point away from the Sun (setSun() in createPlanet turns this group).
 export function createCometTails(radius) {
   const group = new THREE.Group();
-  const dust = tailMaterial(0xfff4dc, 0xffd9a0, 0.95);
-  const ion = tailMaterial(0xcfe8ff, 0x6ab4ff, 1.1);
-  const dustTail = tailCone(radius * 3.2, radius * 11, dust);
-  const ionTail = tailCone(radius * 1.4, radius * 16, ion);
-  dustTail.rotation.z = 0.12; // the dust tail curves a little
-  group.add(dustTail, ionTail);
-  const coma = glowSprite(0xdcecff, radius * 3.4, 0.5);
-  group.add(coma);
-  group.userData.update = (t) => { dust.uniforms.uTime.value = t; ion.uniforms.uTime.value = t * 1.3; };
+  const dust = tailRibbon({
+    length: radius * 15, width0: radius * 0.9, width1: radius * 5.5, bend: 0.16,
+    c0: 0xfffaf0, c1: 0xffd9a8, alpha: 0.95, kind: 0,
+  });
+  const ion = tailRibbon({
+    length: radius * 22, width0: radius * 0.5, width1: radius * 1.6, bend: -0.015,
+    c0: 0xc8e6ff, c1: 0x4f9dff, alpha: 1.0, kind: 1,
+  });
+  group.add(dust, ion);
+  // the coma: a large soft blue-green haze, a brighter halo and a star-like core
+  const haze = glowSprite(0x9fe9d6, radius * 6.5, 0.28);
+  const halo = glowSprite(0xe6fff6, radius * 2.8, 0.85);
+  const core = glowSprite(0xffffff, radius * 1.1, 1);
+  for (const sp of [haze, halo, core]) sp.renderOrder = 2;
+  group.add(haze, halo, core);
+  group.userData.update = (t) => {
+    ion.material.uniforms.uTime.value = t;
+    dust.material.uniforms.uTime.value = t;
+    core.material.opacity = 0.9 + 0.1 * Math.sin(t * 2.1);
+  };
   return group;
 }
 
