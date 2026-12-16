@@ -111,6 +111,66 @@ export default {
       fact: 'Pluto este o planetă pitică, foarte îndepărtată și foarte rece. Are o inimă mare, făcută din gheață!',
       label: 'inima cea mare',
     },
+    io: {
+      name: 'Io',
+      hint: 'Io este o lună galbenă și portocalie, plină de vulcani.',
+      fact: 'Io este o lună a lui Jupiter. Are mai mulți vulcani decât orice alt loc din sistemul solar!',
+      facts: [
+        'Vulcanii de pe Io aruncă sulf foarte sus, în spațiu.',
+        'Io este galbenă și portocalie din cauza sulfului. Seamănă cu o pizza!',
+        'Io este cam cât Luna noastră de mare.',
+      ],
+    },
+    ganymede: {
+      name: 'Ganimede',
+      hint: 'Ganimede este o lună mare, gri și maro, cu pete deschise la culoare.',
+      fact: 'Ganimede este cea mai mare lună din sistemul solar. Este mai mare chiar decât planeta Mercur!',
+      facts: [
+        'Ganimede se învârte în jurul lui Jupiter.',
+        'Sub gheața lui Ganimede se ascunde probabil un ocean.',
+        'Ganimede are un câmp magnetic, ca Pământul. Este singura lună care are unul.',
+      ],
+    },
+    callisto: {
+      name: 'Callisto',
+      hint: 'Callisto este o lună întunecată, plină de mici cratere deschise la culoare.',
+      fact: 'Callisto este o lună a lui Jupiter. Are mai multe cratere decât aproape orice alt loc!',
+      facts: [
+        'Callisto este aproape cât planeta Mercur de mare.',
+        'Suprafața lui Callisto este foarte veche: aproape nu s-a schimbat de miliarde de ani.',
+        'Dintre cele patru luni mari ale lui Jupiter, Callisto este cea mai îndepărtată de Jupiter.',
+      ],
+    },
+    enceladus: {
+      name: 'Enceladus',
+      hint: 'Enceladus este o lună mică, toată albă, care strălucește foarte tare.',
+      fact: 'Enceladus este o lună mică a lui Saturn. Aruncă jeturi de apă înghețată în spațiu!',
+      facts: [
+        'Enceladus este toată albă: este unul dintre cele mai strălucitoare lucruri din sistemul solar.',
+        'Jeturile lui Enceladus formează unul dintre inelele lui Saturn.',
+        'Enceladus este atât de mică încât ar încăpea în România!',
+      ],
+    },
+    triton: {
+      name: 'Triton',
+      hint: 'Triton este o lună foarte palidă, roz și verde, și foarte rece.',
+      fact: 'Triton este cea mai mare lună a lui Neptun. Se învârte invers, în sens opus față de Neptun!',
+      facts: [
+        'Triton este unul dintre cele mai reci locuri din sistemul solar.',
+        'Pe Triton, gheizerele aruncă praf negru.',
+        'Sonda Voyager 2 a făcut fotografii cu Triton.',
+      ],
+    },
+    charon: {
+      name: 'Charon',
+      hint: 'Charon este o lună gri, cu un pol roșu închis.',
+      fact: 'Charon este cea mai mare lună a lui Pluto. Este cam pe jumătate cât Pluto de mare!',
+      facts: [
+        'Pluto și Charon se învârt împreună, ca doi prieteni care dansează ținându-se de mână.',
+        'Charon arată mereu aceeași față spre Pluto.',
+        'Sonda New Horizons a trecut pe lângă Charon în 2015.',
+      ],
+    },
     comet: {
       name: 'cometa', short: 'Cometa',
       hint: 'Cometa are o coadă lungă și strălucitoare.',
@@ -230,9 +290,15 @@ export default {
     newDecor: (names) => `${names.length > 1 ? 'Modele noi' : 'Model nou'} pentru racheta ta: ${list(names)}! Uită-te la „Racheta mea”.`,
     newDecorTitle: (n) => (n > 1 ? 'Modele noi!' : 'Model nou!'),
     unlockTitle: 'Destinații noi!',
+    moonsUnlocked: 'Luni noi de vizitat! Io, Ganimede și Callisto în jurul lui Jupiter, Enceladus în jurul lui Saturn, Triton în jurul lui Neptun și Charon în jurul lui Pluto!',
+    moonsUnlockTitle: 'Luni noi!',
 
     // menus
     bonusTitle: 'Destinații bonus',
+    moonsTitle: 'Lunile',
+    lockedMoons: (n) => (n === 1
+      ? 'Încă o destinație bonus de vizitat ca să descoperi luni noi!'
+      : `Încă ${n}${de(n)} destinații bonus de vizitat ca să descoperi luni noi!`),
     lockedGrid: (n) => (n === 1
       ? 'Încă o planetă de vizitat pentru surprize!'
       : `Încă ${n}${de(n)} planete de vizitat pentru surprize!`),
@@ -290,7 +356,7 @@ export default {
     random: 'La întâmplare',
     hint: 'Ajutor: arată imaginea planetei căutate',
     credits: 'Credite',
-    credits1: 'Texturile planetelor: Solar System Scope (solarsystemscope.com), licență CC BY 4.0, pe baza datelor NASA. Pământul: NASA Earth Observatory, Blue Marble Next Generation (domeniu public). Luna: NASA Scientific Visualization Studio. Europa: USGS Astrogeology / NASA/JPL (domeniu public). Titan: NASA/JPL-Caltech/Space Science Institute. Pluto: NASA/JHUAPL/SwRI. Venus, inelele lui Saturn, cometa, Calea Lactee: generate de joc.',
+    credits1: 'Texturile planetelor: Solar System Scope (solarsystemscope.com), licență CC BY 4.0, pe baza datelor NASA. Pământul: NASA Earth Observatory, Blue Marble Next Generation (domeniu public). Luna: NASA Scientific Visualization Studio. Europa: USGS Astrogeology / NASA/JPL (domeniu public). Titan: NASA/JPL-Caltech/Space Science Institute. Pluto: NASA/JHUAPL/SwRI. Io, Ganimede, Callisto: USGS Astrogeology / NASA/JPL (domeniu public). Enceladus: NASA/JPL-Caltech/Space Science Institute/LPI. Triton: NASA/JPL-Caltech/LPI. Charon: NASA/JHUAPL/SwRI/LPI, USGS Astrogeology. Venus, inelele lui Saturn, cometa, Calea Lactee: generate de joc.',
     credits2: 'Muzică creată cu Suno. Sunetul decolării: „Seamless rocket booster roar &amp; crackle”, freesound_community (Pixabay).',
     credits3: 'Motor 3D: three.js (licență MIT). Font: Nunito (SIL Open Font License).',
     privacy: 'Confidențialitate',

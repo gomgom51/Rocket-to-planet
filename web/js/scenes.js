@@ -990,6 +990,12 @@ export class VictoryScene {
       const th = id === 'earth' ? thE : (id === destId || id === parentId) ? thD : VictoryScene.angles[id];
       addBody(id, V3(Math.cos(th) * def.orbit, 0, Math.sin(th) * def.orbit), main);
     }
+    // Charon: its parent Pluto is not one of the planets drawn above
+    if (parentId && !this.planets[parentId]) {
+      const pd = PLANETS[parentId];
+      orbitLine(circle(pd.orbit), true);
+      addBody(parentId, V3(Math.cos(thD) * pd.orbit, 0, Math.sin(thD) * pd.orbit), true);
+    }
     let destPos;
     if (!ORDER.includes(destId)) {
       if (nearEarth) {

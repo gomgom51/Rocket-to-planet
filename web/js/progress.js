@@ -1,7 +1,7 @@
 // Progress kept on the device: stars, stamps (visits), photos, rocket style.
 // Everything is wrapped in try/catch: the game works even without storage.
 
-import { DESTINATIONS, DECORS, DEFAULT_STYLE } from './data.js';
+import { DESTINATIONS, BONUS, MOONS_AFTER, DECORS, DEFAULT_STYLE } from './data.js';
 
 const KEY = 'fusee-planetes-progress-v1';
 const PHOTOS_KEY = 'fusee-planetes-photos-v1';
@@ -60,6 +60,8 @@ export function recordVisit(id) {
 export const visitCount = (id) => (progress.visits[id] ? progress.visits[id].count : 0);
 export const visitedBase = () => DESTINATIONS.filter((id) => visitCount(id) > 0).length;
 export const bonusUnlocked = () => visitedBase() >= DESTINATIONS.length;
+export const visitedBonus = () => BONUS.filter((id) => visitCount(id) > 0).length;
+export const moonsUnlocked = () => bonusUnlocked() && visitedBonus() >= MOONS_AFTER;
 
 // ---- rocket style ----------------------------------------------------------
 export const getStyle = () => progress.style;

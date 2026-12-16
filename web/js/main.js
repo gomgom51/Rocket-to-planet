@@ -7,11 +7,11 @@ import { MarsActivity, RingsActivity, MoonActivity } from './activities.js';
 import { ENCOUNTERS } from './encounters.js';
 import { GarageScene, buildCarnet, buildGarage } from './screens.js';
 import {
-  PLANETS, DESTINATIONS, BONUS, ORDER, ALL_BODIES, NUMBERS, TEXT, FEATURES, QUIZZES, cap, pick,
+  PLANETS, DESTINATIONS, BONUS, MOONS, MOONS_AFTER, ORDER, ALL_BODIES, NUMBERS, TEXT, FEATURES, QUIZZES, cap, pick,
 } from './data.js';
 import { settings, saveSettings } from './settings.js';
 import {
-  progress, addStars, onStars, recordVisit, visitCount, visitedBase, bonusUnlocked, newDecors, markDecorsSeen, addPhoto, saveProgress,
+  progress, addStars, onStars, recordVisit, visitCount, visitedBase, bonusUnlocked, visitedBonus, moonsUnlocked, newDecors, markDecorsSeen, addPhoto, saveProgress,
 } from './progress.js';
 import { speak, stopSpeaking } from './voice.js';
 import {
@@ -188,6 +188,18 @@ function buildGrid() {
     sep.textContent = TEXT.bonusTitle;
     grid.appendChild(sep);
     BONUS.forEach(card);
+    if (moonsUnlocked()) {
+      const sep2 = document.createElement('div');
+      sep2.className = 'grid-sep';
+      sep2.textContent = TEXT.moonsTitle;
+      grid.appendChild(sep2);
+      MOONS.forEach(card);
+    } else {
+      const el = document.createElement('div');
+      el.className = 'planet-card locked-card';
+      el.innerHTML = `<div class="big">🔒</div>${TEXT.lockedMoons(MOONS_AFTER - visitedBonus())}`;
+      grid.appendChild(el);
+    }
   } else {
     const el = document.createElement('div');
     el.className = 'planet-card locked-card';
@@ -418,7 +430,7 @@ function shuffle(a) {
 
 function buildStops(dest) {
   const n = settings.stops === 'random' ? 1 + Math.floor(Math.random() * 3) : Math.max(0, Math.min(3, Number(settings.stops) || 0));
-  const pool = DESTINATIONS.concat(bonusUnlocked() ? BONUS : []).filter((d) => d !== dest);
+  const pool = DESTINATIONS.concat(bonusUnlocked() ? BONUS : [], moonsUnlocked() ? MOONS : []).filter((d) => d !== dest);
   const others = shuffle(pool).slice(0, n);
   return [...others, dest];
 }
@@ -660,6 +672,7 @@ async function playRound(destId) {
     scenes.travel.removePlanet();
     releaseTexture(planetTexUrl(destId));
     const wasUnlocked = bonusUnlocked();
+    const moonsWereUnlocked = moonsUnlocked();
     recordVisit(destId);
     scenes.victory.setup(destId);
     setScene(scenes.victory);
@@ -684,6 +697,11 @@ async function playRound(destId) {
       progress.unlockSeen = true;
       saveProgress();
       await celebrate(TEXT.unlockTitle, BONUS, TEXT.unlocked); guard(id);
+    }
+    if (!moonsWereUnlocked && moonsUnlocked() && !progress.moonsSeen) {
+      progress.moonsSeen = true;
+      saveProgress();
+      await celebrate(TEXT.moonsUnlockTitle, MOONS, TEXT.moonsUnlocked); guard(id);
     }
     const decors = newDecors();
     if (decors.length) {

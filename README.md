@@ -48,7 +48,9 @@ Les planètes déjà visitées reçoivent une étoile dorée dans le menu.
 * **Mon carnet de bord** : un tampon par destination visitée (avec la date et le
   nombre de visites) et toutes les photos.
 * **Nouvelles destinations** : après les 7 planètes, la Lune, Europe, Titan,
-  Pluton et une comète se débloquent.
+  Pluton et une comète se débloquent. Après 3 de ces destinations bonus,
+  six nouvelles lunes arrivent : Io, Ganymède, Callisto, Encelade, Triton et
+  Charon.
 * **Ma fusée** : choisir la couleur de la fusée et des ailerons, son prénom
   peint dessus, et des décors (étoiles, cœurs, pois, planètes, arc-en-ciel,
   flammes) qui se débloquent avec les étoiles.
@@ -197,7 +199,8 @@ formulaires des stores dans [store/listing.md](store/listing.md).
 * `store/` : textes, icône et image de présentation pour les stores.
 * `tools/` : scripts pour préparer les textures et les icônes (`make_icon.js`
   pour Android, `make_web_icons.py` pour la version navigateur,
-  `make_store_icons.py` pour l’iPhone et les stores).
+  `make_store_icons.py` pour l’iPhone et les stores, `make_moon_textures.py`
+  pour Io, Ganymède, Callisto, Encelade, Triton et Charon).
 
 ## Crédits
 
@@ -205,7 +208,9 @@ formulaires des stores dans [store/listing.md](store/listing.md).
   (licence CC BY 4.0, d’après des données NASA). Terre : NASA Earth Observatory,
   *Blue Marble Next Generation* (domaine public). Lune : NASA Scientific
   Visualization Studio. Europe : USGS Astrogeology / NASA/JPL (domaine public).
-  Titan : NASA/JPL-Caltech/Space Science Institute. Pluton : NASA/JHUAPL/SwRI.
+  Titan : NASA/JPL-Caltech/Space Science Institute. Pluton : NASA/JHUAPL/SwRI. Io, Ganymède, Callisto : USGS Astrogeology / NASA/JPL (domaine public).
+  Encelade : NASA/JPL-Caltech/Space Science Institute/LPI. Triton : NASA/JPL-Caltech/LPI.
+  Charon : NASA/JHUAPL/SwRI/LPI, USGS Astrogeology.
   Récupérées via les paquets npm `astraeus` et `astraeus-data`. L’atmosphère de
   Vénus, les anneaux de Saturne, la comète et la Voie lactée sont générés par
   `tools/make_textures.py` et `tools/make_bonus_textures.py`.
