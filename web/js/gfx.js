@@ -234,6 +234,13 @@ export function createPlanet(def, tex, { radius = 1, segments = 64, ringTex = nu
   const comet = def && def.kind === 'comet';
   const geo = comet ? cometGeometry(radius) : new THREE.SphereGeometry(radius, segments, Math.round(segments / 2));
   const body = new THREE.Mesh(geo, mat);
+  // a comet's nucleus is tiny inside its glowing head: it stays there for
+  // taps, but what shows is the coma and the tails
+  if (comet) {
+    body.scale.setScalar(0.11);
+    mat.emissive = new THREE.Color(0xd8ecff);
+    mat.emissiveIntensity = 0.9;
+  }
   tilt.add(body);
   let atmo = null;
   let rings = null;
