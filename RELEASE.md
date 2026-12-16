@@ -22,9 +22,8 @@ Legend: 👤 needs you (account, payment, phone), 🤖 done by a GitHub workflow
 
 ## 0. Before both stores
 
-- [ ] 👤 Put a contact e-mail in `web/privacy.html` (two places: `[ADRESSE
-      E-MAIL DE CONTACT À AJOUTER]` and `[CONTACT EMAIL TO ADD]`). Both stores
-      show it publicly, so a dedicated address is a good idea.
+- [x] Contact e-mail in `web/privacy.html`: veryveryseriousgames@proton.me
+      (use the same address in both stores).
 - [ ] 👤 Turn on GitHub Pages once if it is not on yet (Settings → Pages →
       Source: **GitHub Actions**), merge, then check that the privacy page opens.
 - [ ] 👤 Decide the developer name shown in the stores (your name, or an

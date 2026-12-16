@@ -109,8 +109,7 @@ collection.
 * Support / contact URL (Apple requires one): the GitHub page of the project,
   https://github.com/gomgom51/Rocket-to-planet, or a simple page with the
   contact e-mail.
-* Contact e-mail (both stores, shown publicly): the address written in
-  `web/privacy.html`.
+* Contact e-mail (both stores, shown publicly): veryveryseriousgames@proton.me
 
 ## Graphics
 
