@@ -166,6 +166,14 @@ L’APK est signé avec une clé de *debug* fixe (`android/app/family-debug.keys
 mot de passe `android`) pour pouvoir mettre à jour l’application sans la
 désinstaller. Ce n’est pas une clé adaptée à une publication sur le Play Store.
 
+## Publier sur Google Play et l’App Store
+
+Tout ce qui pouvait être préparé dans le code l’est (App Bundle signé pour
+Google Play, application iPhone dans `ios/`, icônes, politique de
+confidentialité `web/privacy.html`). Les étapes qui demandent vos comptes
+développeur sont dans [RELEASE.md](RELEASE.md), et les textes et réponses aux
+formulaires des stores dans [store/listing.md](store/listing.md).
+
 ## Organisation du code
 
 * `web/` : le jeu (HTML, CSS, JavaScript, moteur 3D three.js, textures).
@@ -183,8 +191,12 @@ désinstaller. Ce n’est pas une clé adaptée à une publication sur le Play S
     l’icône du jeu quand on l’ajoute à l’écran d’accueil depuis le navigateur.
 * `android/` : la petite application Android qui affiche le jeu (WebView) et lui
   donne la voix (TextToSpeech, en français ou en anglais).
+* `ios/` : la même petite application pour iPhone (WKWebView, voix de
+  l’iPhone). Le projet Xcode est fabriqué par XcodeGen depuis `ios/project.yml`.
+* `store/` : textes, icône et image de présentation pour les stores.
 * `tools/` : scripts pour préparer les textures et les icônes (`make_icon.js`
-  pour Android, `make_web_icons.py` pour la version navigateur).
+  pour Android, `make_web_icons.py` pour la version navigateur,
+  `make_store_icons.py` pour l’iPhone et les stores).
 
 ## Crédits
 
