@@ -186,6 +186,15 @@ désinstaller. Ce n’est pas une clé adaptée à une publication sur le Play S
 * `tools/` : scripts pour préparer les textures et les icônes (`make_icon.js`
   pour Android, `make_web_icons.py` pour la version navigateur).
 
+## Créer un nouveau jeu éducatif
+
+Le dossier [`template/`](template/README.md) est un modèle de départ pour les
+prochains jeux : la voix (avec le compte à rebours corrigé), le français et
+l’anglais, les réglages pour les parents, l’application Android et la
+fabrication automatique de l’APK et de la version navigateur. Un nouveau jeu se
+crée avec `./template/new-game.sh` (voir [template/README.md](template/README.md)).
+Le dossier `template/` ne change rien à Fusée Planètes.
+
 ## Crédits
 
 * Textures des planètes : [Solar System Scope](https://www.solarsystemscope.com/textures/)
