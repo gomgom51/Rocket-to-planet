@@ -132,6 +132,80 @@ export const PLANETS = {
       'La comète de Halley revient près de la Terre tous les soixante-seize ans.',
     ],
   },
+
+  // ---- more moons (unlocked after visiting 3 bonus destinations) ----
+  io: {
+    id: 'io', name: 'Io', kind: 'moon', parent: 'jupiter', tilt: 0.02, spin: 0.04, face: 0.5,
+    orbit: 5.0, mapSize: 0.17, size: 0.29,
+    hint: 'Io est une lune toute jaune et orange, couverte de volcans.',
+    fact: 'Io est une lune de Jupiter. C’est l’endroit qui a le plus de volcans dans tout le système solaire !',
+    activity: { type: 'facts' },
+    facts: [
+      'Les volcans d’Io crachent du soufre très haut dans l’espace.',
+      'Io est jaune et orange à cause du soufre. On dirait une pizza !',
+      'Io est à peu près aussi grande que notre Lune.',
+    ],
+  },
+  ganymede: {
+    id: 'ganymede', name: 'Ganymède', kind: 'moon', parent: 'jupiter', tilt: 0.02, spin: 0.03,
+    orbit: 5.0, mapSize: 0.19, size: 0.41,
+    hint: 'Ganymède est une grosse lune grise et brune, avec des taches claires.',
+    fact: 'Ganymède est la plus grande lune du système solaire. Elle est même plus grande que la planète Mercure !',
+    activity: { type: 'facts' },
+    facts: [
+      'Ganymède tourne autour de Jupiter.',
+      'Sous la glace de Ganymède, il y a sans doute un océan caché.',
+      'Ganymède a un champ magnétique, comme la Terre. C’est la seule lune qui en a un.',
+    ],
+  },
+  callisto: {
+    id: 'callisto', name: 'Callisto', kind: 'moon', parent: 'jupiter', tilt: 0.02, spin: 0.03,
+    orbit: 5.0, mapSize: 0.18, size: 0.38,
+    hint: 'Callisto est une lune sombre, couverte de petits cratères clairs.',
+    fact: 'Callisto est une lune de Jupiter. Elle est couverte de cratères, plus que presque tous les autres endroits !',
+    activity: { type: 'facts' },
+    facts: [
+      'Callisto est presque aussi grande que la planète Mercure.',
+      'La surface de Callisto est très vieille : elle n’a presque pas changé depuis des milliards d’années.',
+      'Des quatre grandes lunes de Jupiter, Callisto est la plus loin de Jupiter.',
+    ],
+  },
+  enceladus: {
+    id: 'enceladus', name: 'Encelade', kind: 'moon', parent: 'saturn', tilt: 0.02, spin: 0.05,
+    orbit: 6.2, mapSize: 0.14, size: 0.04,
+    hint: 'Encelade est une petite lune toute blanche, qui brille très fort.',
+    fact: 'Encelade est une petite lune de Saturne. Elle crache des jets d’eau glacée dans l’espace !',
+    activity: { type: 'facts' },
+    facts: [
+      'Encelade est toute blanche : c’est un des objets les plus brillants du système solaire.',
+      'Les jets d’Encelade fabriquent un des anneaux de Saturne.',
+      'Encelade est toute petite : elle tiendrait dans la France !',
+    ],
+  },
+  triton: {
+    id: 'triton', name: 'Triton', kind: 'moon', parent: 'neptune', tilt: 0.3, spin: 0.03,
+    orbit: 7.9, mapSize: 0.16, size: 0.21,
+    hint: 'Triton est une lune toute pâle, rose et verte, très froide.',
+    fact: 'Triton est la plus grande lune de Neptune. Elle tourne à l’envers, dans l’autre sens que Neptune !',
+    activity: { type: 'facts' },
+    facts: [
+      'Triton est un des endroits les plus froids du système solaire.',
+      'Sur Triton, des geysers crachent de la poussière noire.',
+      'La sonde Voyager 2 a pris des photos de Triton.',
+    ],
+  },
+  charon: {
+    id: 'charon', name: 'Charon', kind: 'moon', parent: 'pluto', tilt: 0.3, spin: 0.03,
+    orbit: 9.3, mapSize: 0.14, size: 0.095,
+    hint: 'Charon est une lune grise, avec un pôle rouge foncé.',
+    fact: 'Charon est la plus grande lune de Pluton. Elle fait presque la moitié de la taille de Pluton !',
+    activity: { type: 'facts' },
+    facts: [
+      'Pluton et Charon tournent ensemble, comme deux amis qui dansent en se tenant les mains.',
+      'Charon montre toujours la même face à Pluton.',
+      'La sonde New Horizons est passée près de Charon en 2015.',
+    ],
+  },
 };
 
 // Body rotation that brings texture coordinate `u` (0..1) in front of a camera on +Z.
@@ -141,7 +215,10 @@ export const faceRotation = (def) => Math.PI / 2 - 2 * Math.PI * ((def && def.fa
 export const ORDER = ['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'];
 export const DESTINATIONS = ['mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'];
 export const BONUS = ['moon', 'europa', 'titan', 'pluto', 'comet'];
-export const ALL_BODIES = ORDER.concat(BONUS);
+// More moons, unlocked after visiting MOONS_AFTER bonus destinations.
+export const MOONS = ['io', 'ganymede', 'callisto', 'enceladus', 'triton', 'charon'];
+export const MOONS_AFTER = 3;
+export const ALL_BODIES = ORDER.concat(BONUS, MOONS);
 
 export const NUMBERS = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix'];
 
@@ -157,14 +234,14 @@ const list = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} et
 // ---------------------------------------------------------------------------
 export const FEATURES = [
   { id: 'rings', q: 'Est-ce qu’elle a de grands anneaux ?', yes: ['saturn'], avoid: ['uranus'], isYes: 'Elle a de grands anneaux.', isNo: 'Elle n’a pas de grands anneaux.' },
-  { id: 'red', q: 'Est-ce qu’elle est rouge ?', yes: ['mars'], avoid: ['jupiter', 'pluto', 'titan'], isYes: 'Elle est toute rouge.', isNo: 'Elle n’est pas rouge.' },
+  { id: 'red', q: 'Est-ce qu’elle est rouge ?', yes: ['mars'], avoid: ['jupiter', 'pluto', 'titan', 'io', 'charon'], isYes: 'Elle est toute rouge.', isNo: 'Elle n’est pas rouge.' },
   { id: 'biggest', q: 'Est-ce que c’est la plus grosse planète ?', yes: ['jupiter'], avoid: ['saturn'], isYes: 'C’est la plus grosse de toutes !', isNo: 'Ce n’est pas la plus grosse.' },
   { id: 'deepblue', q: 'Est-ce qu’elle est bleu foncé ?', yes: ['neptune'], avoid: ['uranus', 'earth'], isYes: 'Elle est bleu foncé.', isNo: 'Elle n’est pas bleu foncé.' },
-  { id: 'yellow', q: 'Est-ce qu’elle est toute jaune ?', yes: ['venus'], avoid: ['saturn', 'jupiter', 'titan', 'europa'], isYes: 'Elle est toute jaune.', isNo: 'Elle n’est pas toute jaune.' },
-  { id: 'craters', q: 'Est-ce qu’elle est grise, avec des cratères ?', yes: ['mercury', 'moon'], avoid: ['europa', 'pluto', 'comet'], isYes: 'Elle est grise, avec plein de cratères.', isNo: 'Elle n’est pas grise.' },
+  { id: 'yellow', q: 'Est-ce qu’elle est toute jaune ?', yes: ['venus'], avoid: ['saturn', 'jupiter', 'titan', 'europa', 'io', 'ganymede', 'callisto', 'triton'], isYes: 'Elle est toute jaune.', isNo: 'Elle n’est pas toute jaune.' },
+  { id: 'craters', q: 'Est-ce qu’elle est grise, avec des cratères ?', yes: ['mercury', 'moon'], avoid: ['europa', 'pluto', 'comet', 'ganymede', 'callisto', 'enceladus', 'triton', 'charon'], isYes: 'Elle est grise, avec plein de cratères.', isNo: 'Elle n’est pas grise.' },
   { id: 'stripes', q: 'Est-ce qu’elle a des rayures ?', yes: ['jupiter', 'saturn'], avoid: ['uranus', 'neptune', 'venus', 'titan'], isYes: 'Elle a de belles rayures.', isNo: 'Elle n’a pas de rayures.' },
-  { id: 'paleblue', q: 'Est-ce qu’elle est bleu-vert, toute pâle ?', yes: ['uranus'], avoid: ['neptune', 'earth'], isYes: 'Elle est bleu-vert, toute pâle.', isNo: 'Elle n’est pas bleu-vert.' },
-  { id: 'orange', q: 'Est-ce qu’elle est toute orange ?', yes: ['titan'], avoid: ['mars', 'venus', 'jupiter', 'saturn'], isYes: 'Elle est toute orange.', isNo: 'Elle n’est pas orange.' },
+  { id: 'paleblue', q: 'Est-ce qu’elle est bleu-vert, toute pâle ?', yes: ['uranus'], avoid: ['neptune', 'earth', 'triton', 'enceladus'], isYes: 'Elle est bleu-vert, toute pâle.', isNo: 'Elle n’est pas bleu-vert.' },
+  { id: 'orange', q: 'Est-ce qu’elle est toute orange ?', yes: ['titan'], avoid: ['mars', 'venus', 'jupiter', 'saturn', 'io'], isYes: 'Elle est toute orange.', isNo: 'Elle n’est pas orange.' },
   { id: 'heart', q: 'Est-ce qu’elle a un grand cœur clair ?', yes: ['pluto'], avoid: [], isYes: 'Elle a un grand cœur clair.', isNo: 'Elle n’a pas de cœur.' },
   { id: 'tail', q: 'Est-ce qu’elle a une longue queue ?', yes: ['comet'], avoid: [], isYes: 'Elle a une longue queue.', isNo: 'Elle n’a pas de queue.' },
 ];
@@ -288,9 +365,13 @@ export const TEXT = {
   newDecor: (names) => `${names.length > 1 ? 'Nouveaux décors' : 'Nouveau décor'} pour ta fusée : ${list(names)} ! Va voir dans « Ma fusée ».`,
   newDecorTitle: (n) => (n > 1 ? 'Nouveaux décors !' : 'Nouveau décor !'),
   unlockTitle: 'Nouvelles destinations !',
+  moonsUnlocked: 'Nouvelles lunes à visiter ! Io, Ganymède et Callisto autour de Jupiter, Encelade autour de Saturne, Triton autour de Neptune, et Charon autour de Pluton !',
+  moonsUnlockTitle: 'Nouvelles lunes !',
 
   // menus
   bonusTitle: 'Destinations bonus',
+  moonsTitle: 'Les lunes',
+  lockedMoons: (n) => `Encore ${n} destination${n > 1 ? 's' : ''} bonus à visiter pour découvrir de nouvelles lunes !`,
   lockedGrid: (n) => `Encore ${n} planète${n > 1 ? 's' : ''} à visiter pour des surprises !`,
   carnetSpeech: (n) => `Ton carnet de bord ! Tu as ${n} étoile${n > 1 ? 's' : ''}.`,
   garageSpeech: 'Décore ta fusée !',

@@ -1,8 +1,8 @@
 // "Mon carnet de bord" (stamps + photos) and "Ma fusée" (rocket garage).
 
 import { THREE, createSky, createRocket, paintRocket } from './gfx.js';
-import { PLANETS, DESTINATIONS, BONUS, COLORS, DECORS, TEXT, cap } from './data.js';
-import { progress, getStyle, setStyle, visitCount, visitedBase, bonusUnlocked, getPhotos } from './progress.js';
+import { PLANETS, DESTINATIONS, BONUS, MOONS, COLORS, DECORS, TEXT, cap } from './data.js';
+import { progress, getStyle, setStyle, visitCount, visitedBase, bonusUnlocked, moonsUnlocked, getPhotos } from './progress.js';
 import { settings } from './settings.js';
 import { fmtDate } from './i18n.js';
 
@@ -15,7 +15,7 @@ const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export function buildCarnet(thumbs) {
   const stamps = $('stamps');
   stamps.innerHTML = '';
-  const ids = DESTINATIONS.concat(bonusUnlocked() ? BONUS : []);
+  const ids = DESTINATIONS.concat(bonusUnlocked() ? BONUS : [], moonsUnlocked() ? MOONS : []);
   ids.forEach((id, i) => {
     const p = PLANETS[id];
     const n = visitCount(id);

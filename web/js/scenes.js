@@ -990,6 +990,12 @@ export class VictoryScene {
       const th = id === 'earth' ? thE : (id === destId || id === parentId) ? thD : VictoryScene.angles[id];
       addBody(id, V3(Math.cos(th) * def.orbit, 0, Math.sin(th) * def.orbit), main);
     }
+    // Charon: its parent Pluto is not one of the planets drawn above
+    if (parentId && !this.planets[parentId]) {
+      const pd = PLANETS[parentId];
+      orbitLine(circle(pd.orbit), true);
+      addBody(parentId, V3(Math.cos(thD) * pd.orbit, 0, Math.sin(thD) * pd.orbit), true);
+    }
     let destPos;
     if (!ORDER.includes(destId)) {
       if (nearEarth) {
@@ -1178,6 +1184,29 @@ export class VictoryScene {
 // ===========================================================================
 // Planet portraits for the menu (rendered once, offscreen)
 // ===========================================================================
+// A picture drawn on black → the same picture on a transparent background
+// (alpha = brightness), for glowing things such as the comet.
+function glowToAlpha(source) {
+  const c = document.createElement('canvas');
+  c.width = source.width;
+  c.height = source.height;
+  const g = c.getContext('2d');
+  g.drawImage(source, 0, 0);
+  const img = g.getImageData(0, 0, c.width, c.height);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const a = Math.max(d[i], d[i + 1], d[i + 2]);
+    if (a > 0) {
+      d[i] = Math.round((d[i] * 255) / a);
+      d[i + 1] = Math.round((d[i + 1] * 255) / a);
+      d[i + 2] = Math.round((d[i + 2] * 255) / a);
+    }
+    d[i + 3] = a;
+  }
+  g.putImageData(img, 0, 0);
+  return c.toDataURL('image/png');
+}
+
 export function renderThumbnails(ids, small, rings, size = 256) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
@@ -1201,15 +1230,26 @@ export function renderThumbnails(ids, small, rings, size = 256) {
     scene.add(p.group);
     let frame = def.rings ? 2.42 : 1.16;
     if (def.kind === 'comet') {
-      // small nucleus in the upper left, tail across the picture
+      // glowing head in the upper left, tails across the picture
       frame = 3.4;
-      p.group.position.set(-1.5, 1.3, 0);
+      p.group.position.set(-2.0, 1.8, 0);
+      p.tails.scale.setScalar(0.62);
+      p.body.visible = false; // too small to see here: only the glow shows
     }
     cam.position.set(0, 0, frame / Math.tan(THREE.MathUtils.degToRad(15)));
     cam.lookAt(0, 0, 0);
     p.update(0);
-    r.render(scene, cam);
-    out[id] = canvas.toDataURL('image/png');
+    if (def.kind === 'comet') {
+      // the comet is all glow (additive light): draw it on black, then turn
+      // its brightness into transparency so it sits on the card like the others
+      r.setClearColor(0x000000, 1);
+      r.render(scene, cam);
+      r.setClearColor(0x000000, 0);
+      out[id] = glowToAlpha(canvas);
+    } else {
+      r.render(scene, cam);
+      out[id] = canvas.toDataURL('image/png');
+    }
     scene.remove(p.group);
     p.dispose();
   }
