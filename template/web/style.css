@@ -1,0 +1,185 @@
+/* Shared look of the educative games: big rounded buttons, dark background,
+   Nunito font, Yes in green on the left and No in orange on the right.
+   Change the colours in :root to give a new game its own feel. */
+
+@font-face { font-family: 'Nunito'; font-weight: 700; src: url('fonts/nunito-latin-700-normal.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Nunito'; font-weight: 800; src: url('fonts/nunito-latin-800-normal.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Nunito'; font-weight: 900; src: url('fonts/nunito-latin-900-normal.woff2') format('woff2'); font-display: swap; }
+
+:root {
+  --bg: #02030a;
+  --bg-glow: #1c3270;
+  --text: #ffffff;
+  --muted: #c9d3ea;
+  --panel: rgba(12, 18, 40, 0.78);
+  --panel-border: rgba(160, 190, 255, 0.28);
+  --gold: #ffc94a;
+  --gold-2: #ff9a2e;
+  --yes: #2fbf71;
+  --yes-2: #1f9a58;
+  --no: #ff7a59;
+  --no-2: #e2523a;
+  --safe-top: max(14px, env(safe-area-inset-top));
+  --safe-bottom: max(16px, env(safe-area-inset-bottom));
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0; height: 100%; overflow: hidden; color: var(--text);
+  background: radial-gradient(circle at 50% 35%, var(--bg-glow), var(--bg) 75%) fixed var(--bg);
+  font-family: 'Nunito', system-ui, sans-serif; font-weight: 800;
+  user-select: none; -webkit-user-select: none; touch-action: manipulation;
+}
+button { font-family: inherit; font-weight: 900; color: inherit; border: 0; cursor: pointer; }
+.hidden { display: none !important; }
+.ico { width: 1.15em; height: 1.15em; fill: currentColor; flex: none; }
+
+/* ---------- screens ---------- */
+.screen {
+  position: fixed; inset: 0; display: none; flex-direction: column; align-items: center;
+  padding: var(--safe-top) 16px var(--safe-bottom);
+}
+.screen.active { display: flex; }
+
+/* ---------- buttons ---------- */
+.big-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 12px;
+  min-height: 76px; padding: 0 38px; border-radius: 40px; font-size: 30px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.45), inset 0 2px 0 rgba(255,255,255,0.35);
+  transition: transform 0.12s ease, filter 0.2s, opacity 0.3s;
+}
+.big-btn:active { transform: scale(0.95); }
+.big-btn.primary { background: linear-gradient(180deg, var(--gold), var(--gold-2)); color: #3a1d00; }
+.big-btn.secondary { background: linear-gradient(180deg, #5f7bd8, #3a55b0); color: #fff; padding: 0 26px; }
+.big-btn:disabled { filter: grayscale(0.9) brightness(0.6); opacity: 0.6; }
+.big-btn .ico { width: 34px; height: 34px; }
+
+.corner-btn {
+  position: absolute; top: var(--safe-top); width: 56px; height: 56px; border-radius: 28px;
+  background: rgba(255,255,255,0.12); display: flex; align-items: center; justify-content: center;
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 5;
+}
+.corner-btn .ico { width: 30px; height: 30px; }
+.corner-btn.left { left: 14px; }
+.corner-btn.right { right: 14px; }
+.corner-btn.small { width: 46px; height: 46px; opacity: 0.7; }
+.corner-btn.small .ico { width: 24px; height: 24px; }
+
+/* ---------- home ---------- */
+.title {
+  margin: 14vh 0 0; text-align: center; font-size: clamp(38px, 10.5vw, 64px); font-weight: 900; line-height: 1.05;
+  text-shadow: 0 4px 24px rgba(80,140,255,0.55), 0 2px 4px rgba(0,0,0,0.6);
+}
+#play { margin-top: 9vh; font-size: 36px; min-height: 88px; padding: 0 48px; animation: pulse 2.4s ease-in-out infinite; }
+@keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+
+/* ---------- game ---------- */
+#stage { flex: 1; width: 100%; display: flex; align-items: center; justify-content: center; padding-bottom: 210px; }
+#shape {
+  width: min(56vw, 260px); aspect-ratio: 1; border-radius: 50%; opacity: 0; transform: scale(0.6);
+  transition: opacity 0.4s, transform 0.5s cubic-bezier(.2,1.6,.4,1), background-color 0.3s;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.5), inset 0 -14px 30px rgba(0,0,0,0.25), inset 0 10px 24px rgba(255,255,255,0.35);
+}
+#shape.show { opacity: 1; transform: scale(1); }
+
+#countdown {
+  position: absolute; top: 18%; left: 0; right: 0; text-align: center; pointer-events: none;
+  font-size: clamp(120px, 40vw, 220px); font-weight: 900; line-height: 1; color: #fff;
+  text-shadow: 0 6px 30px rgba(0,0,0,0.6), 0 0 40px rgba(255,200,90,0.6);
+}
+#countdown.word { font-size: clamp(48px, 13vw, 90px); }
+/* the number stays on screen until the next one (no blink, even when the voice is slow) */
+#countdown.pop { animation: pop 0.9s ease-out forwards; }
+@keyframes pop { 0% { transform: scale(1.7); opacity: 0; } 25% { transform: scale(1); opacity: 1; } 100% { opacity: 0.85; transform: scale(0.92); } }
+
+#banner {
+  position: absolute; left: 16px; right: 16px; bottom: calc(var(--safe-bottom) + 10px); margin: 0 auto; max-width: 600px;
+  padding: 18px 22px; border-radius: 26px; background: var(--panel); border: 1px solid var(--panel-border);
+  font-size: clamp(22px, 6vw, 30px); text-align: center; opacity: 0; transform: translateY(30px); transition: opacity 0.4s, transform 0.4s;
+  pointer-events: none; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+#banner.show { opacity: 1; transform: none; }
+
+.panel {
+  background: var(--panel); border: 1px solid var(--panel-border); border-radius: 28px;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 14px 40px rgba(0,0,0,0.5);
+}
+#dialog {
+  position: absolute; left: 12px; right: 12px; bottom: var(--safe-bottom); margin: 0 auto; max-width: 620px;
+  padding: 20px 18px 18px; display: flex; flex-direction: column; align-items: center; gap: 14px;
+  opacity: 0; transform: translateY(40px); visibility: hidden; transition: opacity 0.35s, transform 0.35s, visibility 0.35s;
+}
+#dialog.show { opacity: 1; transform: none; visibility: visible; }
+#dialog-text { font-size: clamp(25px, 7vw, 34px); line-height: 1.22; text-align: center; padding: 0 44px; min-height: 1.2em; }
+#dialog-buttons { display: flex; gap: 14px; width: 100%; }
+#dialog.feedback #dialog-buttons { display: none; }
+.speak-btn {
+  position: absolute; top: 12px; left: 12px; width: 48px; height: 48px; border-radius: 24px;
+  background: rgba(255,255,255,0.14); display: flex; align-items: center; justify-content: center;
+}
+.speak-btn .ico { width: 28px; height: 28px; }
+.answer {
+  flex: 1; min-height: 92px; border-radius: 26px; font-size: 34px; display: flex; align-items: center; justify-content: center; gap: 10px;
+  box-shadow: 0 8px 22px rgba(0,0,0,0.4), inset 0 2px 0 rgba(255,255,255,0.35); transition: transform 0.12s;
+}
+.answer .ico { width: 40px; height: 40px; }
+.answer:active { transform: scale(0.95); }
+.answer.yes { background: linear-gradient(180deg, var(--yes), var(--yes-2)); }
+.answer.no { background: linear-gradient(180deg, var(--no), var(--no-2)); }
+.answer:disabled { opacity: 0.5; }
+
+/* ---------- star counter ---------- */
+.star-count {
+  position: absolute; top: var(--safe-top); right: 14px; display: flex; align-items: center; gap: 6px;
+  padding: 6px 14px 6px 10px; border-radius: 24px; background: rgba(10,16,36,0.75); border: 1px solid rgba(255,201,74,0.5);
+  font-size: 22px; color: var(--gold);
+}
+.star-count svg { width: 26px; height: 26px; fill: var(--gold); filter: drop-shadow(0 0 4px rgba(255,200,80,0.7)); }
+.star-count.pop { animation: starpop 0.5s ease-out; }
+@keyframes starpop { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
+
+/* ---------- victory ---------- */
+#victory { justify-content: center; gap: 18px; text-align: center; }
+.victory-title { font-size: clamp(42px, 12vw, 70px); font-weight: 900; line-height: 1.05; color: var(--gold); text-shadow: 0 4px 20px rgba(0,0,0,0.7), 0 0 30px rgba(255,190,60,0.5); }
+.victory-line { font-size: clamp(20px, 5.6vw, 28px); padding: 0 8px; margin-bottom: 18px; }
+#again { padding: 0 26px; font-size: 26px; white-space: nowrap; }
+.row { display: flex; gap: 14px; justify-content: center; width: 100%; }
+
+/* ---------- modals ---------- */
+.modal {
+  position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 16px;
+  background: rgba(0,0,0,0.55); z-index: 40;
+}
+.modal.active { display: flex; }
+.settings-panel { width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; padding: 20px 20px 22px; display: flex; flex-direction: column; gap: 14px; }
+.settings-panel h2 { margin: 0 0 4px; font-size: 26px; text-align: center; }
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 17px; font-weight: 800; color: var(--muted); }
+.field input[type=text] {
+  font: inherit; font-size: 22px; color: #fff; background: rgba(255,255,255,0.1); border: 1px solid var(--panel-border);
+  border-radius: 14px; padding: 10px 14px; user-select: text; -webkit-user-select: text;
+}
+.field input[type=range] { width: 100%; accent-color: var(--gold); }
+.switch { display: flex; align-items: center; gap: 12px; font-size: 18px; }
+.switch input { width: 26px; height: 26px; accent-color: var(--gold); flex: none; }
+.seg { display: flex; flex-wrap: wrap; gap: 8px; }
+.seg button { padding: 9px 16px; border-radius: 14px; background: rgba(255,255,255,0.1); font-size: 18px; border: 2px solid transparent; }
+.seg button.on { border-color: var(--gold); background: rgba(255,201,74,0.2); }
+.seg[data-key="lang"] button { padding: 9px 12px; font-size: 16px; }
+.credits { font-size: 14px; font-weight: 700; color: var(--muted); }
+.credits summary { font-size: 16px; cursor: pointer; }
+.credits p { margin: 8px 0 0; line-height: 1.35; }
+#settings-close { align-self: center; min-height: 64px; font-size: 26px; }
+.confirm-panel { padding: 24px 20px; width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 18px; }
+.confirm-text { font-size: 28px; text-align: center; }
+.confirm-panel .answer { min-height: 76px; font-size: 30px; }
+
+/* Browser on a phone held sideways (the Android app is always upright) */
+#rotate {
+  position: fixed; inset: 0; z-index: 90; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  background: radial-gradient(circle at 50% 40%, var(--bg-glow), var(--bg) 75%); color: #fff; font-size: 26px; font-weight: 800; text-align: center; padding: 24px;
+}
+.rotate-ico { width: 72px; height: 72px; fill: var(--gold); animation: rotate-phone 2.4s ease-in-out infinite; }
+@keyframes rotate-phone { 0%, 25% { transform: rotate(-90deg); } 55%, 100% { transform: rotate(0deg); } }
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  #rotate { display: flex; }
+}

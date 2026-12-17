@@ -1,0 +1,38 @@
+name: Game template check
+
+# Makes sure the starter template (template/) still builds, so that a new
+# game created from it starts from something that works. Nothing is published.
+
+on:
+  push:
+    paths:
+      - 'template/**'
+      - '.github/workflows/template.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: JavaScript syntax
+        run: for f in template/web/js/*.js template/web/js/lang/*.js; do node --check "$f"; done
+
+      - name: Create a game from the template, as a user would
+        run: ./template/new-game.sh /tmp/essai --id fr.educatif.essai --name-fr "Mon essai" --name-en "My test"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build the template APK
+        working-directory: template/android
+        run: ./gradlew --no-daemon assembleRelease
+
+      - name: Build the APK of the created game
+        working-directory: /tmp/essai/android
+        run: ./gradlew --no-daemon assembleRelease

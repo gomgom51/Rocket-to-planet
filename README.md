@@ -202,6 +202,15 @@ formulaires des stores dans [store/listing.md](store/listing.md).
   `make_store_icons.py` pour l’iPhone et les stores, `make_moon_textures.py`
   pour Io, Ganymède, Callisto, Encelade, Triton et Charon).
 
+## Créer un nouveau jeu éducatif
+
+Le dossier [`template/`](template/README.md) est un modèle de départ pour les
+prochains jeux : la voix (avec le compte à rebours corrigé), le français et
+l’anglais, les réglages pour les parents, l’application Android et la
+fabrication automatique de l’APK et de la version navigateur. Un nouveau jeu se
+crée avec `./template/new-game.sh` (voir [template/README.md](template/README.md)).
+Le dossier `template/` ne change rien à Fusée Planètes.
+
 ## Crédits
 
 * Textures des planètes : [Solar System Scope](https://www.solarsystemscope.com/textures/)
