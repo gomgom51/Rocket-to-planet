@@ -6,6 +6,8 @@
 
 import { settings, saveSettings, loadData, saveData } from './settings.js';
 import { t, setLanguage, LANG } from './i18n.js';
+import { initParentLock } from './parentlock.js';
+import { GAME } from './config.js';
 import { speak, stopSpeaking } from './voice.js';
 import { sfx, unlockAudio, applyVolume, suspendAudio, resumeAudio } from './sound.js';
 import { countdown } from './countdown.js';
@@ -165,6 +167,7 @@ function openSettings() {
     const v = String(settings[seg.dataset.key]);
     seg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
   });
+  parentLock.refresh();
   $('settings').classList.add('active');
 }
 
@@ -202,7 +205,7 @@ document.addEventListener('pointerdown', () => unlockAudio(), { passive: true })
 $('play').addEventListener('click', () => { sfx.tap(); playRound(); });
 $('again').addEventListener('click', () => { sfx.tap(); stopSpeaking(); playRound(); });
 $('to-home').addEventListener('click', () => { sfx.tap(); goHome(); });
-$('settings-btn').addEventListener('click', openSettings);
+$('settings-btn').addEventListener('click', () => parentLock.gate(openSettings));
 $('settings-close').addEventListener('click', closeSettings);
 $('yes').addEventListener('click', () => answer('yes'));
 $('no').addEventListener('click', () => answer('no'));
@@ -216,6 +219,7 @@ $('confirm-no').addEventListener('click', () => $('confirm').classList.remove('a
 // ---------------------------------------------------------------------------
 // Returns true when the game handled the back button, false to quit the app.
 window.handleBack = () => {
+  if (parentLock.closeKeypad()) return true;
   if ($('settings').classList.contains('active')) { closeSettings(); return true; }
   if ($('confirm').classList.contains('active')) { $('confirm').classList.remove('active'); return true; }
   if (screen === 'game') { $('confirm').classList.add('active'); return true; }
@@ -227,5 +231,7 @@ window.onAppResume = () => { resumeAudio(); };
 
 // Start: put the texts in the right language.
 setLanguage(settings.lang);
+// Parent code on the settings, and screen pinning on Android (parentlock.js)
+const parentLock = initParentLock({ t, storeKey: GAME.id, section: document.querySelector('.settings-panel'), before: document.querySelector('.settings-panel .credits') });
 show('home');
 console.info(`Game ready (${LANG})`);

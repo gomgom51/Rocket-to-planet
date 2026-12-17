@@ -38,6 +38,7 @@ public class MainActivity extends Activity {
 
     private WebView webView;
     private TextToSpeech tts;
+    private ParentLock parentLock;
     private volatile boolean ttsReady = false;
     /** Language asked by the game: "fr", "en" or "ro". */
     private volatile String voiceLang = gameLanguage(Locale.getDefault().getLanguage());
@@ -84,6 +85,8 @@ public class MainActivity extends Activity {
             }
         });
         webView.addJavascriptInterface(new Bridge(), "AndroidBridge");
+        parentLock = new ParentLock(this);
+        webView.addJavascriptInterface(parentLock, "AndroidLock");
         setContentView(webView);
         hideSystemBars();
 
@@ -264,7 +267,8 @@ public class MainActivity extends Activity {
         }
         // Let the game decide: close a panel, go back to the menu, or quit.
         webView.evaluateJavascript("(window.handleBack && window.handleBack()) ? 'yes' : 'no'", value -> {
-            if (value == null || !value.contains("yes")) {
+            // While the game is pinned, the back button never closes it.
+            if ((value == null || !value.contains("yes")) && !parentLock.isActive()) {
                 finish();
             }
         });

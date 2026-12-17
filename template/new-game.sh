@@ -66,7 +66,7 @@ cp "$TEMPLATE/README.md" "$DEST/docs/TEMPLATE.md"
 # Java package folder follows the application id.
 JAVA="$DEST/android/app/src/main/java"
 mkdir -p "$JAVA/$(printf '%s' "$APP_ID" | tr . /)"
-mv "$JAVA/fr/educatif/modele/MainActivity.java" "$JAVA/$(printf '%s' "$APP_ID" | tr . /)/"
+mv "$JAVA"/fr/educatif/modele/*.java "$JAVA/$(printf '%s' "$APP_ID" | tr . /)/"
 find "$JAVA" -type d -empty -delete
 
 export APP_ID NAME_FR NAME_EN SLUG APK_NAME
