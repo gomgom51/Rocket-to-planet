@@ -1,6 +1,8 @@
 // Game entry point: loading, screens, game flow, render loop.
 
-import { applyDomTexts, setLanguage, fmtDate } from './i18n.js';
+import { applyDomTexts, setLanguage, fmtDate, onLanguageChange, LANG } from './i18n.js';
+import { initParentLock } from './parentlock.js';
+import { LOCK_TEXTS } from './lang/parentlock-texts.js';
 import { THREE, loadTexture, releaseTexture, planetTexUrl } from './gfx.js';
 import { HomeScene, LaunchScene, TravelScene, VictoryScene, renderThumbnails } from './scenes.js';
 import { MarsActivity, RingsActivity, MoonActivity } from './activities.js';
@@ -798,6 +800,16 @@ const confetti = (() => {
 // ---------------------------------------------------------------------------
 // Settings panel
 // ---------------------------------------------------------------------------
+// Parent code on the settings, and screen pinning on Android (parentlock.js)
+const lockText = (key, ...args) => {
+  const v = (LOCK_TEXTS[LANG] || LOCK_TEXTS.en)[key];
+  return typeof v === 'function' ? v(...args) : v;
+};
+const parentLock = initParentLock({
+  t: lockText, storeKey: 'fusee-planetes', section: document.querySelector('.settings-panel'), before: document.querySelector('.settings-panel .credits'),
+});
+onLanguageChange(() => parentLock.refresh());
+
 function openSettings() {
   $('set-name').value = settings.name;
   $('set-voice').checked = settings.voice;
@@ -809,6 +821,7 @@ function openSettings() {
     const key = seg.dataset.key;
     seg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', String(settings[key]) === b.dataset.v));
   });
+  parentLock.refresh();
   $('settings').classList.add('active');
 }
 function closeSettings() {
@@ -848,7 +861,7 @@ $('garage-btn').addEventListener('click', () => { unlockAudio(); sfx.tap(); goGa
 $('carnet-btn').addEventListener('click', () => { unlockAudio(); sfx.tap(); goCarnet(); });
 $('go').addEventListener('click', () => { if (!selected) return; unlockAudio(); sfx.tap(); playRound(selected); });
 document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => { sfx.tap(); stopSpeaking(); goHome(); }));
-$('settings-btn').addEventListener('click', () => { unlockAudio(); openSettings(); });
+$('settings-btn').addEventListener('click', () => { unlockAudio(); parentLock.gate(openSettings); });
 $('settings-close').addEventListener('click', closeSettings);
 $('yes').addEventListener('click', () => answer('yes'));
 $('no').addEventListener('click', () => answer('no'));
@@ -862,6 +875,7 @@ $('to-carnet').addEventListener('click', () => { sfx.tap(); goCarnet(); });
 
 // Android integration: back button and app pause/resume.
 window.handleBack = () => {
+  if (parentLock.closeKeypad()) return true;
   if ($('settings').classList.contains('active')) { closeSettings(); return true; }
   if ($('photo-view').classList.contains('active')) { $('photo-view').classList.remove('active'); return true; }
   if ($('confirm').classList.contains('active')) { $('confirm').classList.remove('active'); return true; }
