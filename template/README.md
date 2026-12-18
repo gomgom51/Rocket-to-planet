@@ -112,8 +112,8 @@ Play Store, il faudra en plus :
 
 * une **vraie clé de signature**, gardée secrète (pas dans le dépôt), et un
   *Android App Bundle* : `./gradlew bundleRelease` ;
-* augmenter `versionCode` et `versionName` (`android/app/build.gradle`) à chaque
-  version ;
+* `versionCode` suit déjà le numéro de build GitHub Actions (`GITHUB_RUN_NUMBER`),
+  donc chaque APK remplace bien le précédent sur le téléphone ;
 * une **politique de confidentialité** (le modèle n’envoie aucune donnée, ce
   qui simplifie les formulaires « Sécurité des données » et « Familles ») ;
 * des captures d’écran et une icône définitive (512 × 512).

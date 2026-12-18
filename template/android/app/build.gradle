@@ -11,9 +11,12 @@ android {
         applicationId 'fr.educatif.modele'
         minSdk 26
         targetSdk 35
-        // Raise both numbers for every version you hand out.
-        versionCode 1
-        versionName '1.0'
+        // Every APK built by GitHub Actions gets a bigger version number (the
+        // run number, same as its apk-N release), so the phone always installs
+        // it as an update over the previous one. Local builds stay at 1.
+        def build = (System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int
+        versionCode build
+        versionName "1.0.${build}"
     }
 
     // The APK is signed with a fixed key kept in the repository, so a new
