@@ -226,3 +226,7 @@ Le dossier `template/` ne change rien à Fusée Planètes.
 * Moteur 3D : [three.js](https://threejs.org) (licence MIT).
 * Police : [Nunito](https://fonts.google.com/specimen/Nunito) (SIL Open Font License).
 * Musiques : créées avec Suno. Son du décollage : « Seamless rocket booster roar & crackle », freesound_community (Pixabay).
+
+## Documentation du projet
+
+Pour reprendre le travail sur ce jeu (agents Claude ou développeurs) : commencer par [CLAUDE.md](CLAUDE.md), puis le dossier [docs/](docs/).
