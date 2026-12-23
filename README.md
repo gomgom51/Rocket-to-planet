@@ -200,6 +200,8 @@ formulaires des stores dans [store/listing.md](store/listing.md).
   * `js/i18n.js` : le choix de la langue (français, anglais ou roumain).
   * `js/scenes.js` : les scènes 3D (accueil, pas de tir, voyage, carte de victoire).
   * `js/encounters.js` : les rencontres pendant le voyage.
+  * `js/models.js` : les objets 3D (station, astronaute, vaisseau, robot, rochers,
+    satellite, bateau…) ; `js/rockshape.js` : la forme des rochers.
   * `js/minigames.js` : les petits jeux entre deux planètes.
   * `js/activities.js` : les activités à l’arrivée (Mars, Saturne, la Lune) et la
     ceinture d’astéroïdes.
@@ -239,7 +241,8 @@ Le dossier `template/` ne change rien à Fusée Planètes.
   Charon : NASA/JHUAPL/SwRI/LPI, USGS Astrogeology.
   Récupérées via les paquets npm `astraeus` et `astraeus-data`. L’atmosphère de
   Vénus, les anneaux de Saturne, la comète et la Voie lactée sont générés par
-  `tools/make_textures.py` et `tools/make_bonus_textures.py`.
+  `tools/make_textures.py` et `tools/make_bonus_textures.py` ; les rochers, les sols
+  et la nébuleuse (`textures/space/`) par `tools/bake_space_textures.mjs`.
 * Moteur 3D : [three.js](https://threejs.org) (licence MIT).
 * Police : [Nunito](https://fonts.google.com/specimen/Nunito) (SIL Open Font License).
 * Musiques : créées avec Suno. Son du décollage : « Seamless rocket booster roar & crackle », freesound_community (Pixabay).

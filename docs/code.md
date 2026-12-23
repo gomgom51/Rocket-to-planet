@@ -32,6 +32,21 @@ code »). Ce document ajoute ce qu'un agent doit savoir en plus.
 * Essayer un jeu seul, dans la console : `game.debug.travel('mars')` puis
   `game.debug.minigame('satellite')` ; `game.debug.activity('belt')` ou `('landing')`.
 
+## Objets 3D réalistes (`models.js`)
+
+* `initModels(renderer, textures)` est appelé une fois, avant de créer les
+  scènes : il prépare les reflets (métal, verre) et reçoit les textures de
+  `web/textures/space/`.
+* `joinParts()` réunit les pièces d'un objet par matière (une station = des
+  centaines de pièces, une dizaine de dessins). Un groupe qui doit bouger
+  (bras, roue, parabole) porte `userData.moves = true`.
+* Rochers : `rockGeometry(sorte, finesse)` + `rockMaterial(sorte)` ; beaucoup de
+  rochers : `createRockField`. Les petits détails sont dans les textures.
+* Astronaute : `armL/armR`, `foreL/foreR`, `legL/legR`, `shinL/shinR` tournent
+  autour de l'épaule, du coude, de la hanche, du genou. Bras levé :
+  `armR.rotation.z` ≈ 2,5 (`armL` ≈ −2,5).
+* Ombres portées : sur la Lune et sur Mars seulement (`sunWithShadows`, `castShadows`).
+
 ## Données gardées (`localStorage`)
 
 `fusee-planetes-settings-v1` (réglages), `fusee-planetes-progress-v1`
@@ -51,6 +66,7 @@ du verrou parental.
 
 ## Outils (`tools/`)
 
-Textures (`make_textures.py`, `make_bonus_textures.py`,
+Rochers, sols de la Lune et de Mars, nébuleuse (`bake_space_textures.mjs`),
+textures des astres (`make_textures.py`, `make_bonus_textures.py`,
 `make_moon_textures.py` depuis le paquet npm `astraeus-data`), icônes
 (`make_icon.js`, `make_web_icons.py`, `make_store_icons.py`).
