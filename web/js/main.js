@@ -5,8 +5,10 @@ import { initParentLock } from './parentlock.js';
 import { LOCK_TEXTS } from './lang/parentlock-texts.js';
 import { THREE, loadTexture, releaseTexture, planetTexUrl } from './gfx.js';
 import { HomeScene, LaunchScene, TravelScene, VictoryScene, renderThumbnails } from './scenes.js';
-import { MarsActivity, RingsActivity, MoonActivity } from './activities.js';
+import { MarsActivity, RingsActivity, MoonActivity, BeltActivity } from './activities.js';
 import { ENCOUNTERS } from './encounters.js';
+import { MINIGAMES } from './minigames.js';
+import { LandingScene } from './landing.js';
 import { GarageScene, buildCarnet, buildGarage } from './screens.js';
 import {
   PLANETS, DESTINATIONS, BONUS, MOONS, MOONS_AFTER, ORDER, ALL_BODIES, NUMBERS, TEXT, FEATURES, QUIZZES, cap, pick,
@@ -55,6 +57,10 @@ function setScene(s) {
 canvas.addEventListener('pointerdown', (e) => {
   unlockAudio();
   if (current && current.onTap) current.onTap(e.clientX, e.clientY);
+});
+// Sliding the finger steers the rocket in the asteroid belt.
+canvas.addEventListener('pointermove', (e) => {
+  if (e.buttons && current && current.onDrag) current.onDrag(e.clientX, e.clientY);
 });
 
 // ---------------------------------------------------------------------------
@@ -216,6 +222,7 @@ function hideTransient() {
   hideBanner();
   hideLabel();
   hideAction();
+  showGoal(null);
   $('photo-btn').classList.remove('show');
   $('polaroid').classList.remove('show');
   $('confirm').classList.remove('active');
@@ -319,6 +326,15 @@ function banner(text) {
   el.classList.add('show');
 }
 function hideBanner() { $('banner').classList.remove('show'); }
+
+// Dots showing how much of a small game is done: showGoal(2, 5); null hides them.
+function showGoal(n, total = 0) {
+  const el = $('goal');
+  el.classList.toggle('show', n !== null);
+  if (n === null) return;
+  if (el.children.length !== total) el.innerHTML = '<i></i>'.repeat(total);
+  [...el.children].forEach((dot, i) => dot.classList.toggle('on', i < n));
+}
 
 let actionFn = null;
 function showAction(label, fn) {
@@ -447,13 +463,46 @@ const api = {
   addStars: (n, x, y) => giveStars(n, x, y),
   showButton: showAction,
   hideButton: hideAction,
+  goal: showGoal,
   textures: {},
+  // replaced for each trip by versions that stop when the child has left it
+  guard() {},
+  async say(text) { banner(text); await speak(text); this.guard(); },
 };
+const tripApi = (id) => ({ ...api, guard: () => guard(id) });
+
+// Beyond the asteroid belt, which lies between Mars and Jupiter?
+const beyondBelt = (bodyId) => PLANETS[bodyId].orbit > 4.4;
+
+// The small games come in turn, in a random order, from one trip to the next.
+let gameDeck = [];
+function nextGame() {
+  if (!gameDeck.length) gameDeck = shuffle(Object.keys(MINIGAMES));
+  return gameDeck.pop();
+}
+
+async function runGame(id) {
+  await MINIGAMES[nextGame()](scenes.travel, tripApi(id)); guard(id);
+  hideBanner();
+}
+
+async function runBelt(id) {
+  await fade(true); guard(id);
+  hideBanner();
+  setScene(scenes.belt);
+  scenes.belt.reset();
+  await fade(false); guard(id);
+  await scenes.belt.run(tripApi(id)); guard(id);
+  await fade(true); guard(id);
+  hideBanner();
+  setScene(scenes.travel);
+  await fade(false); guard(id);
+}
 
 async function runEncounter(id, T, used) {
-  const all = ['shootingStars', 'station', 'ship', 'quiz', 'asteroids', 'comet'];
+  const all = ['shootingStars', 'station', 'ship', 'quiz', 'comet'];
   const choices = all.filter((e) => !used.includes(e) && !(e === 'comet' && T.id === 'comet'));
-  if (!choices.length) return;
+  if (!choices.length) { await runGame(id); return; }
   // shooting stars are the favourite: a bit more often
   const kind = Math.random() < 0.3 && choices.includes('shootingStars') ? 'shootingStars' : pick(choices);
   used.push(kind);
@@ -610,6 +659,9 @@ async function playRound(destId) {
 
     const stops = buildStops(destId);
     const used = [];
+    // the asteroid belt is crossed just before the first body that lies beyond it
+    const beltLeg = beyondBelt(destId) ? stops.findIndex(beyondBelt) : -1;
+    let gameNext = true;
     loadTexture(planetTexUrl(stops[0]));
     for (let i = 0; i < stops.length; i++) {
       const pid = stops[i];
@@ -617,8 +669,16 @@ async function playRound(destId) {
       if (stops[i + 1]) loadTexture(planetTexUrl(stops[i + 1])); // preload the next one
       await scenes.travel.warp(i === 0 ? 2.6 : 2.2); guard(id);
       hideBanner();
-      // a little surprise on most legs of the trip
-      if (Math.random() < 0.8) {
+      // something happens on every leg: the belt, a small game or a surprise
+      if (i === beltLeg) {
+        await runBelt(id);
+        await scenes.travel.warp(1.6); guard(id);
+      } else {
+        if (gameNext || Math.random() < 0.5) { await runGame(id); gameNext = false; } else { await runEncounter(id, T, used); gameNext = true; }
+        await scenes.travel.warp(1.6); guard(id);
+      }
+      // a direct trip is short: one more surprise
+      if (stops.length === 1) {
         await runEncounter(id, T, used);
         await scenes.travel.warp(1.6); guard(id);
       }
@@ -683,8 +743,10 @@ async function playRound(destId) {
     $('v-fact').textContent = T.fact;
     $('v-fact').classList.remove('show');
     document.querySelector('.victory-foot').classList.remove('ready');
+    document.querySelector('.victory-foot').classList.add('with-return');
     buildMapLabels(destId);
     show('victory');
+    fitVictoryMap();
     playMusic('victoire');
     await fade(false); guard(id);
     await scenes.victory.play(id); guard(id);
@@ -705,12 +767,105 @@ async function playRound(destId) {
       saveProgress();
       await celebrate(TEXT.moonsUnlockTitle, MOONS, TEXT.moonsUnlocked); guard(id);
     }
-    const decors = newDecors();
-    if (decors.length) {
-      markDecorsSeen();
-      const names = decors.map((d) => d.name);
-      await celebrate(TEXT.newDecorTitle(names.length), [], TEXT.newDecor(names)); guard(id);
-    }
+    await celebrateDecors(id);
+    arrivedAt = destId;
+    document.querySelector('.victory-foot').classList.add('ready');
+    speak(TEXT.homeAsk, { silentWait: false });
+  } catch (e) {
+    if (!(e instanceof Cancelled)) console.error(e);
+  }
+}
+
+async function celebrateDecors(id) {
+  const decors = newDecors();
+  if (!decors.length) return;
+  markDecorsSeen();
+  const names = decors.map((d) => d.name);
+  await celebrate(TEXT.newDecorTitle(names.length), [], TEXT.newDecor(names)); guard(id);
+}
+
+// The way back to Earth, offered on the victory screen: a small game, the
+// Earth to recognise, the landing on the sea, and the map of the way home.
+let arrivedAt = null;
+async function playReturn(fromId) {
+  const id = newFlow();
+  const F = PLANETS[fromId];
+  const E = PLANETS.earth;
+  const name = settings.name.trim();
+  const travel = scenes.travel;
+  try {
+    stopSpeaking();
+    await fade(true); guard(id);
+    confetti.stop();
+    hideTransient();
+    const [fromTex, earthTex] = await Promise.all([loadTexture(planetTexUrl(fromId)), loadTexture(planetTexUrl('earth'))]); guard(id);
+    travel.reset();
+    setScene(travel);
+    travel.setPlanet(fromId, fromTex);
+    travel.planet.group.position.copy(travel.inspectPos);
+    show('hud');
+    setDestChip('earth');
+    playMusic('voyage');
+    await fade(false); guard(id);
+    banner(TEXT.homeGo(F));
+    await speak(TEXT.homeGo(F)); guard(id);
+    await travel.flyby(); guard(id);
+    if (fromId !== 'earth') releaseTexture(planetTexUrl(fromId));
+    hideBanner();
+    await travel.warp(2.2); guard(id);
+    await runGame(id);
+    await travel.warp(2); guard(id);
+
+    // the Earth
+    travel.setPlanet('earth', earthTex);
+    sfx.appear();
+    banner(TEXT.homeSeen);
+    speak(TEXT.homeSeen, { silentWait: false });
+    await travel.approach(); guard(id);
+    hideBanner();
+    const ans = await ask(TEXT.question(E), 'earth'); guard(id);
+    let msg;
+    if (ans === 'yes') { sfx.good(); giveStars(1); msg = TEXT.goodYes(E, name); } else { sfx.gentle(); msg = TEXT.wrongNo(E); }
+    showLabel(cap(E.name));
+    feedback(msg);
+    await Promise.all([speak(msg), wait(2.4)]); guard(id);
+    hideDialog();
+    hideLabel();
+
+    // landing
+    await fade(true); guard(id);
+    travel.clearFx();
+    travel.removePlanet();
+    scenes.landing.reset();
+    setScene(scenes.landing);
+    await fade(false); guard(id);
+    await scenes.landing.run(tripApi(id)); guard(id);
+    await photoStep(id, E);
+
+    // map of the way home
+    await fade(true); guard(id);
+    hideTransient();
+    recordVisit('earth');
+    scenes.victory.setup(fromId, true);
+    setScene(scenes.victory);
+    $('v-title').textContent = TEXT.homeTitle(name);
+    $('v-line').textContent = TEXT.homeLine(F);
+    $('v-fact').textContent = E.fact;
+    $('v-fact').classList.remove('show');
+    document.querySelector('.victory-foot').classList.remove('ready', 'with-return');
+    buildMapLabels(fromId, true);
+    show('victory');
+    fitVictoryMap();
+    playMusic('victoire');
+    await fade(false); guard(id);
+    await scenes.victory.play(id); guard(id);
+    if (!hasTrack('victoire')) sfx.victory();
+    confetti.start();
+    giveStars(3, W / 2, H * 0.3);
+    $('v-fact').classList.add('show');
+    await speak(TEXT.homeSpeech(F, name)); guard(id);
+    await wait(0.8); guard(id);
+    await celebrateDecors(id);
     document.querySelector('.victory-foot').classList.add('ready');
   } catch (e) {
     if (!(e instanceof Cancelled)) console.error(e);
@@ -719,12 +874,12 @@ async function playRound(destId) {
 
 // HTML labels on the victory map
 let mapLabels = [];
-function buildMapLabels(destId) {
+function buildMapLabels(destId, back = false) {
   const box = $('v-labels');
   box.innerHTML = '';
   mapLabels = [
-    { id: 'earth', text: cap(PLANETS.earth.short || PLANETS.earth.name), cls: 'map-label', below: true },
-    { id: destId, text: cap(PLANETS[destId].short || PLANETS[destId].name), cls: 'map-label dest', below: false },
+    { id: 'earth', text: cap(PLANETS.earth.short || PLANETS.earth.name), cls: back ? 'map-label dest' : 'map-label', below: true },
+    { id: destId, text: cap(PLANETS[destId].short || PLANETS[destId].name), cls: back ? 'map-label' : 'map-label dest', below: false },
   ].map((l) => {
     const el = document.createElement('div');
     el.className = l.cls;
@@ -732,6 +887,14 @@ function buildMapLabels(destId) {
     box.appendChild(el);
     return { ...l, el };
   });
+}
+// The map stays clear of the title and of the buttons, whatever their height.
+function fitVictoryMap() {
+  const head = document.querySelector('.victory-head').getBoundingClientRect();
+  const foot = document.querySelector('.victory-foot').getBoundingClientRect();
+  // the rings make Saturn's label stand higher
+  const ringed = PLANETS[scenes.victory.destId].rings ? 30 : 0;
+  scenes.victory.setWindow(head.bottom + 34 + ringed, foot.top - 34, W, H);
 }
 function updateMapLabels() {
   for (const l of mapLabels) {
@@ -870,6 +1033,7 @@ $('quit').addEventListener('click', () => $('confirm').classList.add('active'));
 $('confirm-yes').addEventListener('click', () => goHome());
 $('confirm-no').addEventListener('click', () => $('confirm').classList.remove('active'));
 $('again').addEventListener('click', () => { sfx.tap(); confetti.stop(); stopSpeaking(); selected = null; goChoose(); });
+$('go-back').addEventListener('click', () => { unlockAudio(); sfx.tap(); if (arrivedAt) playReturn(arrivedAt); });
 $('to-home').addEventListener('click', () => { sfx.tap(); goHome(); });
 $('to-carnet').addEventListener('click', () => { sfx.tap(); goCarnet(); });
 
@@ -928,6 +1092,8 @@ function frame() {
     mars: new MarsActivity(assets),
     rings: new RingsActivity(assets),
     moon: new MoonActivity(assets),
+    belt: new BeltActivity(assets),
+    landing: new LandingScene(assets),
     garage: new GarageScene(assets),
   };
   setScene(scenes.home);
@@ -941,7 +1107,7 @@ function frame() {
   preloadSounds();
   playMusic('accueil'); // starts at once in the app, after the first touch in a browser
   window.game = {
-    scenes, playRound, goHome, goChoose, goCarnet, goGarage, answer, settings, progress, get screen() { return screen; }, get current() { return current; },
+    scenes, playRound, playReturn, goHome, goChoose, goCarnet, goGarage, answer, settings, progress, get screen() { return screen; }, get current() { return current; },
     // test helpers: jump straight to a scene
     debug: {
       async travel(pid) {
@@ -955,6 +1121,7 @@ function frame() {
         if (kind === 'rings') assets.saturnTex = await loadTexture(planetTexUrl('saturn'));
         const sc = scenes[kind]; setScene(sc); sc.run(api);
       },
+      minigame(kind) { return MINIGAMES[kind](scenes.travel, tripApi(newFlow())); },
       encounter(kind) { return kind === 'quiz' ? quiz(PLANETS.saturn) : ENCOUNTERS[kind](scenes.travel, api); },
       photo(dest) { return photoStep(newFlow(), PLANETS[dest]); },
       audio: () => audioState(),

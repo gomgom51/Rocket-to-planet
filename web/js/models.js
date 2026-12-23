@@ -489,3 +489,280 @@ export function createFlag(name) {
   };
   return root;
 }
+
+// ---------------------------------------------------------------------------
+// Pictures for the small games (flat, drawn on a canvas)
+// ---------------------------------------------------------------------------
+const cached = new Map();
+function cachedTex(key, w, h, draw) {
+  if (!cached.has(key)) cached.set(key, canvasTex(w, h, draw));
+  return cached.get(key);
+}
+
+function starPath(g, cx, cy, r, inner = 0.52) {
+  g.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const rr = i % 2 ? r * inner : r;
+    const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
+    g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
+  }
+  g.closePath();
+}
+
+// Star with a face, mouth closed (smiling) or open (singing).
+export function singingStarTexture(color, singing) {
+  return cachedTex(`sing-${color}-${singing}`, 256, 256, (g) => {
+    g.lineJoin = 'round';
+    starPath(g, 128, 134, 92, 0.6);
+    g.lineWidth = 40;
+    g.strokeStyle = '#ffffff';
+    g.stroke();
+    g.lineWidth = 28;
+    g.strokeStyle = color;
+    g.stroke();
+    g.fillStyle = color;
+    g.fill();
+    g.fillStyle = '#2b2440';
+    for (const x of [100, 156]) {
+      g.beginPath();
+      g.ellipse(x, 122, 9, 13, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.fillStyle = 'rgba(255,255,255,0.95)';
+    for (const x of [103, 159]) { g.beginPath(); g.arc(x, 117, 4, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = 'rgba(255,90,120,0.35)';
+    for (const x of [80, 176]) { g.beginPath(); g.arc(x, 143, 11, 0, Math.PI * 2); g.fill(); }
+    if (singing) {
+      g.fillStyle = '#5a1f36';
+      g.beginPath();
+      g.ellipse(128, 158, 17, 21, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#ff8aa0';
+      g.beginPath();
+      g.ellipse(128, 169, 10, 8, 0, 0, Math.PI * 2);
+      g.fill();
+    } else {
+      g.strokeStyle = '#2b2440';
+      g.lineWidth = 6;
+      g.lineCap = 'round';
+      g.beginPath();
+      g.arc(128, 142, 17, 0.15 * Math.PI, 0.85 * Math.PI);
+      g.stroke();
+    }
+  });
+}
+
+// Golden star with a number in it.
+export function numberStarTexture(n) {
+  return cachedTex(`num-${n}`, 160, 160, (g) => {
+    g.lineJoin = 'round';
+    starPath(g, 80, 84, 60, 0.62);
+    g.lineWidth = 18;
+    g.strokeStyle = '#ffd34a';
+    g.stroke();
+    g.fillStyle = '#ffd34a';
+    g.fill();
+    g.fillStyle = '#4a2c00';
+    g.font = '900 68px Nunito, sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(String(n), 80, 88);
+  });
+}
+
+// Shapes of the satellite's pieces (their names are in TEXT.shapes).
+export const SHAPES = { star: '#ffd23f', heart: '#ff7a9c', circle: '#5ab4ff', square: '#5fe08a', triangle: '#ff9a4a' };
+
+function shapePath(g, id) {
+  if (id === 'star') { starPath(g, 128, 136, 92, 0.5); return; }
+  g.beginPath();
+  if (id === 'circle') g.arc(128, 128, 78, 0, Math.PI * 2);
+  if (id === 'square') g.rect(56, 56, 144, 144);
+  if (id === 'triangle') { g.moveTo(128, 44); g.lineTo(212, 196); g.lineTo(44, 196); }
+  if (id === 'heart') {
+    g.moveTo(128, 210);
+    g.bezierCurveTo(20, 140, 36, 48, 92, 52);
+    g.bezierCurveTo(112, 54, 124, 70, 128, 84);
+    g.bezierCurveTo(132, 70, 144, 54, 164, 52);
+    g.bezierCurveTo(220, 48, 236, 140, 128, 210);
+  }
+  g.closePath();
+}
+
+// hole: the empty place (dark, dashed outline); otherwise the coloured piece.
+export function shapeTexture(id, hole) {
+  return cachedTex(`shape-${id}-${hole}`, 256, 256, (g) => {
+    g.lineJoin = 'round';
+    shapePath(g, id);
+    if (hole) {
+      g.fillStyle = '#10162c';
+      g.fill();
+      g.setLineDash([20, 12]);
+      g.lineWidth = 9;
+      g.strokeStyle = '#ffffff';
+      g.stroke();
+    } else {
+      g.lineWidth = 26;
+      g.strokeStyle = '#ffffff';
+      g.stroke();
+      g.lineWidth = 12;
+      g.strokeStyle = SHAPES[id];
+      g.stroke();
+      g.fillStyle = SHAPES[id];
+      g.fill();
+    }
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Satellite to repair: a wide front plate (three places for the pieces, set by
+// the game), solar wings, a dish and three lamps.
+// ---------------------------------------------------------------------------
+export function createSatellite() {
+  const root = new THREE.Group();
+  const gold = new THREE.MeshStandardMaterial({ color: 0xd8a640, roughness: 0.4, metalness: 0.7 });
+  const white = new THREE.MeshStandardMaterial({ color: 0xdfe3ea, roughness: 0.5, metalness: 0.2, side: THREE.DoubleSide });
+  const metal = new THREE.MeshStandardMaterial({ color: 0x9a9da3, roughness: 0.45, metalness: 0.7 });
+  const panels = new THREE.MeshStandardMaterial({ map: solarTex(), roughness: 0.3, metalness: 0.5 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(11.4, 4.2, 2.2), gold);
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(11, 3.8, 0.1), white);
+  plate.position.z = 1.15;
+  root.add(body, plate);
+  for (const s of [-1, 1]) {
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 2, 8), metal);
+    mast.position.set(s * 3.4, 2.8, 0);
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(3.8, 2.2, 0.12), panels);
+    wing.position.set(s * 3.4, 4.1, 0);
+    root.add(mast, wing);
+  }
+  const dish = new THREE.Group();
+  const bowl = new THREE.Mesh(new THREE.SphereGeometry(1.3, 32, 12, 0, Math.PI * 2, 0, Math.PI * 0.36), white);
+  bowl.rotation.x = Math.PI;
+  bowl.position.y = 1.3;
+  const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.3, 6), metal);
+  tip.position.y = 0.65;
+  dish.add(bowl, tip);
+  dish.position.set(0, 2.9, 0.4);
+  dish.rotation.x = 0.7;
+  root.add(dish);
+  const lamps = [0, 1, 2].map((i) => {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 12), new THREE.MeshBasicMaterial({ color: 0x59606e }));
+    m.position.set((i - 1) * 3.6, 2.25, 1.2);
+    root.add(m);
+    return m;
+  });
+  const waves = glowSprite(0x7fffb0, 6, 0);
+  waves.position.set(0, 4.6, 1);
+  root.add(waves);
+  let t = 0;
+  let cheer = false;
+  root.userData = {
+    light(i) {
+      lamps[i].material.color.set(0x4dff88);
+      lamps[i].add(glowSprite(0x4dff88, 1.6, 0.8));
+    },
+    cheer() { cheer = true; },
+    update(dt) {
+      t += dt;
+      dish.rotation.z = Math.sin(t * 0.7) * 0.3;
+      if (cheer) {
+        const k = (t * 0.9) % 1;
+        waves.scale.setScalar(2 + k * 9);
+        waves.material.opacity = 0.8 * (1 - k);
+      }
+    },
+  };
+  return root;
+}
+
+// ---------------------------------------------------------------------------
+// Coming home: parachutes and the boat
+// ---------------------------------------------------------------------------
+export function createParachutes() {
+  const root = new THREE.Group(); // origin: tip of the rocket's nose
+  const tex = canvasTex(512, 64, (g, w, h) => {
+    for (let i = 0; i < 12; i++) {
+      g.fillStyle = i % 2 ? '#ffffff' : '#ff7a3a';
+      g.fillRect((i * w) / 12, 0, w / 12 + 1, h);
+    }
+  });
+  const cloth = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, side: THREE.DoubleSide });
+  const cord = new THREE.LineBasicMaterial({ color: 0xe8e8e8, transparent: true, opacity: 0.7 });
+  const geo = new THREE.SphereGeometry(1.55, 36, 14, 0, Math.PI * 2, 0, Math.PI * 0.46);
+  const spots = [V3(-1.75, 4.1, 0.3), V3(1.75, 4.1, 0.3), V3(0, 5, -1.2)];
+  const canopies = spots.map((p) => {
+    const c = new THREE.Group();
+    c.position.copy(p);
+    c.userData.home = p;
+    c.quaternion.setFromUnitVectors(V3(0, 1, 0), p.clone().normalize());
+    c.add(new THREE.Mesh(geo, cloth));
+    const pts = [];
+    c.updateMatrix();
+    const nose = V3().applyMatrix4(c.matrix.clone().invert());
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      pts.push(nose, V3(Math.cos(a) * 1.53, 0.2, Math.sin(a) * 1.53));
+    }
+    c.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), cord));
+    root.add(c);
+    return c;
+  });
+  root.userData.canopies = canopies;
+  return root;
+}
+
+export function createBoat() {
+  const root = new THREE.Group(); // bow towards -X, water line at y = 0
+  const red = new THREE.MeshStandardMaterial({ color: 0xd64545, roughness: 0.6 });
+  const white = new THREE.MeshStandardMaterial({ color: 0xf4f4f0, roughness: 0.6 });
+  const wood = new THREE.MeshStandardMaterial({ color: 0xb98a55, roughness: 0.8 });
+  const glass = new THREE.MeshStandardMaterial({ color: 0x2f5f8f, roughness: 0.1, metalness: 0.4 });
+  const shape = new THREE.Shape();
+  shape.moveTo(-3.6, 1.5);
+  shape.quadraticCurveTo(-2.8, -0.2, -1.8, -0.6);
+  shape.lineTo(2.6, -0.6);
+  shape.lineTo(2.9, 1.2);
+  shape.closePath();
+  const hullGeo = new THREE.ExtrudeGeometry(shape, { depth: 2, bevelEnabled: true, bevelSize: 0.12, bevelThickness: 0.2, bevelSegments: 2 });
+  hullGeo.translate(0, 0, -1);
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.12, 2.1), wood);
+  deck.position.set(-0.1, 1.3, 0);
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.5, 1.5), white);
+  cabin.position.set(1.4, 2.05, 0);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(2, 0.16, 1.8), red);
+  roof.position.set(1.4, 2.88, 0);
+  root.add(new THREE.Mesh(hullGeo, red), deck, cabin, roof);
+  for (const x of [1, 1.8]) {
+    const w = new THREE.Mesh(new THREE.CircleGeometry(0.26, 24), glass);
+    w.position.set(x, 2.2, 0.77);
+    root.add(w);
+  }
+  const sailor = createAstronaut();
+  sailor.scale.setScalar(0.95);
+  sailor.position.set(-1.1, 1.36, 0.3);
+  sailor.rotation.y = -0.25;
+  root.add(sailor);
+  const flag = createFlag('');
+  flag.position.set(2.5, 1.3, 0);
+  root.add(flag);
+  let t = 0;
+  let wave = 0;
+  root.userData = {
+    wave() { wave = 5; },
+    update(dt) {
+      t += dt;
+      wave = Math.max(0, wave - dt);
+      flag.userData.update(dt);
+      const arm = sailor.userData.armR;
+      if (wave > 0) {
+        arm.rotation.z = 2.6 + Math.sin(t * 9) * 0.4;
+        arm.position.set(0.42, 1.5, 0);
+        arm.rotation.z -= Math.PI;
+      } else {
+        arm.rotation.z = -0.35;
+        arm.position.set(0.38, 1.05, 0);
+      }
+    },
+  };
+  return root;
+}

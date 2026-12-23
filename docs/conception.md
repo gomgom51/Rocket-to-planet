@@ -25,3 +25,6 @@ Ces principes sont devenus les règles communes de tous les jeux du projet
 | 16/12 | Comète réaliste ; six lunes de plus (Io, Ganymède, Callisto, Encelade, Triton, Charon) après 3 destinations bonus. Clement veut des lunes aux noms prononçables. |
 | 16/12 | Pas de publication tant que Clement n'a pas testé. |
 | 17/12 | Verrou parental en urgence (Tatiana était sortie du jeu vers l'appli bancaire) : code parent + épinglage d'écran. Pas encore testé sur un vrai téléphone. |
+| 23/12 | Demande de Clement : une étape de plus pour **revenir sur Terre**, et plus de choses en route avec des petits jeux. Le retour est *proposé* après la victoire, jamais imposé. |
+| 23/12 | Idée de Clement : traverser la **ceinture d'astéroïdes**. Elle n'apparaît que pour les destinations au-delà de Mars, comme en vrai. |
+| 23/12 | Clement trouve que les petits jeux « font bon marché » : leur dessin est repris dans un travail de design à part. |

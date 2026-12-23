@@ -14,10 +14,11 @@
 | 16/12 | #4 | Comète réaliste |
 | 16/12 | #5 | Six nouvelles lunes |
 | 17/12 | #6 | Verrou parental (jeu + modèle) |
+| 23/12 | #9 | Retour sur Terre, ceinture d'astéroïdes et quatre petits jeux en route |
 
 ## Reste à faire
 
 * Tester le verrou parental sur un vrai téléphone.
-* Relecture native du roumain.
+* Relecture native du roumain (dont les phrases des petits jeux et du retour, PR #9).
 * Publication Google Play quand Clement le décide (étapes dans RELEASE.md :
   compte développeur, clé d'envoi, fiche).
