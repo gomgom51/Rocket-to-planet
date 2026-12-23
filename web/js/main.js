@@ -9,13 +9,15 @@ import { MarsActivity, RingsActivity, MoonActivity, BeltActivity } from './activ
 import { ENCOUNTERS } from './encounters.js';
 import { MINIGAMES } from './minigames.js';
 import { LandingScene } from './landing.js';
-import { GarageScene, buildCarnet, buildGarage } from './screens.js';
+import { SunScene } from './sun.js';
+import { GarageScene, buildCarnet, buildGarage, buildShop, rocketPictures } from './screens.js';
 import {
-  PLANETS, DESTINATIONS, BONUS, MOONS, MOONS_AFTER, ORDER, ALL_BODIES, NUMBERS, TEXT, FEATURES, QUIZZES, cap, pick,
+  PLANETS, DESTINATIONS, BONUS, MOONS, MOONS_AFTER, ORDER, ALL_BODIES, SHIELD, NUMBERS, TEXT, FEATURES, QUIZZES, cap, pick,
 } from './data.js';
 import { settings, saveSettings } from './settings.js';
 import {
   progress, addStars, onStars, recordVisit, visitCount, visitedBase, bonusUnlocked, visitedBonus, moonsUnlocked, newDecors, markDecorsSeen, addPhoto, saveProgress,
+  purse, canVisitSun, wearShield,
 } from './progress.js';
 import { speak, stopSpeaking } from './voice.js';
 import {
@@ -106,14 +108,14 @@ async function fade(on) {
 // ---------------------------------------------------------------------------
 const starEl = $('star-count');
 function updateStarCount(pop) {
-  starEl.querySelector('span').textContent = String(progress.stars);
+  starEl.querySelector('span').textContent = String(purse());
   if (pop) {
     starEl.classList.remove('pop');
     void starEl.offsetWidth;
     starEl.classList.add('pop');
   }
 }
-onStars(() => updateStarCount(true));
+onStars((total, n) => updateStarCount(n > 0));
 
 // Give stars, with a little star flying from (x, y) to the counter.
 function giveStars(n = 1, x, y) {
@@ -160,7 +162,7 @@ async function loadAll() {
   }));
   // the name painted on the rocket uses the game font
   try { await document.fonts.load('900 100px Nunito'); } catch (e) { /* ignore */ }
-  thumbs = renderThumbnails(ALL_BODIES, assets.small, assets.rings);
+  thumbs = renderThumbnails(ALL_BODIES.concat('sun'), assets.small, assets.rings);
   $('bar-fill').style.width = '100%';
 }
 
@@ -190,6 +192,23 @@ function buildGrid() {
     grid.appendChild(el);
   };
   DESTINATIONS.forEach(card);
+  if (canVisitSun()) {
+    card('sun');
+  } else {
+    const el = document.createElement('button');
+    el.className = 'planet-card need-shield';
+    el.dataset.id = 'sun';
+    el.innerHTML = `<img src="${thumbs.sun}" alt=""><div class="lock">🔒</div><div class="name">${cap(PLANETS.sun.short)}</div>`;
+    el.addEventListener('click', () => {
+      unlockAudio();
+      sfx.select();
+      $('need-shield-img').src = rocketPictures()[SHIELD.id];
+      $('need-shield-text').textContent = TEXT.sunLocked;
+      $('need-shield').classList.add('active');
+      speak(TEXT.sunLocked, { silentWait: false });
+    });
+    grid.appendChild(el);
+  }
   if (bonusUnlocked()) {
     const sep = document.createElement('div');
     sep.className = 'grid-sep';
@@ -227,6 +246,7 @@ function hideTransient() {
   $('polaroid').classList.remove('show');
   $('confirm').classList.remove('active');
   $('celebrate').classList.remove('active');
+  $('need-shield').classList.remove('active');
 }
 
 function goHome() {
@@ -237,6 +257,7 @@ function goHome() {
   confetti.stop();
   scenes.travel.clearFx();
   scenes.travel.removePlanet();
+  wearShield(false);
   scenes.home.restyle();
   setScene(scenes.home);
   show('home');
@@ -248,6 +269,7 @@ function goChoose() {
   hideTransient();
   playMusic('accueil');
   buildGrid();
+  wearShield(false);
   scenes.home.restyle();
   setScene(scenes.home);
   show('choose');
@@ -263,17 +285,31 @@ function goCarnet() {
   setScene(scenes.home);
   show('carnet');
   playMusic('accueil');
-  speak(TEXT.carnetSpeech(progress.stars), { silentWait: false });
+  speak(TEXT.carnetSpeech(purse()), { silentWait: false });
 }
 
-function goGarage() {
+// item: what the shop shows first (the rocket in use, or the Sun shield)
+function goGarage(item = null) {
   cancelFlow();
   hideTransient();
-  scenes.garage.restyle();
+  wearShield(false);
   setScene(scenes.garage);
   show('garage');
-  buildGarage(() => scenes.garage.restyle(), sfx, speak);
-  speak(TEXT.garageSpeech, { silentWait: false });
+  garageTab('shop', item);
+  const shield = item === SHIELD.id && !canVisitSun();
+  speak(shield ? TEXT.shopShield(SHIELD) : TEXT.garageSpeech, { silentWait: false });
+}
+
+function garageTab(tab, item = null) {
+  document.querySelector('.garage-panel').dataset.tab = tab;
+  document.querySelectorAll('.g-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+  if (tab === 'shop') {
+    buildShop(scenes.garage, sfx, speak, item);
+  } else {
+    scenes.garage.restyle();
+    buildGarage(() => scenes.garage.restyle(), sfx, speak);
+  }
+  scenes.garage.resize(W, H); // the panel has another height
 }
 
 // ---------------------------------------------------------------------------
@@ -449,6 +485,8 @@ function shuffle(a) {
 function buildStops(dest) {
   const n = settings.stops === 'random' ? 1 + Math.floor(Math.random() * 3) : Math.max(0, Math.min(3, Number(settings.stops) || 0));
   const pool = DESTINATIONS.concat(bonusUnlocked() ? BONUS : [], moonsUnlocked() ? MOONS : []).filter((d) => d !== dest);
+  // the planets on the way to the Sun, in their real order
+  if (dest === 'sun') return ['venus', 'mercury'].slice(0, n).concat('sun');
   const others = shuffle(pool).slice(0, n);
   return [...others, dest];
 }
@@ -497,6 +535,35 @@ async function runBelt(id) {
   hideBanner();
   setScene(scenes.travel);
   await fade(false); guard(id);
+}
+
+// The Sun: its own scene, from the first sight of it to the end of the turn.
+async function runSun(id, T, name) {
+  const sun = scenes.sun;
+  const tex = await loadTexture(planetTexUrl('sun')); guard(id);
+  await fade(true); guard(id);
+  hideBanner();
+  sun.setTexture(tex);
+  sun.reset();
+  setScene(sun);
+  await fade(false); guard(id);
+  sfx.appear();
+  const seen = TEXT.approachBody(T);
+  banner(seen);
+  speak(seen, { silentWait: false });
+  await sun.approach(); guard(id);
+  hideBanner();
+  const ans = await ask(TEXT.question(T), 'sun'); guard(id);
+  let msg;
+  if (ans === 'yes') { sfx.good(); giveStars(1); msg = TEXT.goodYes(T, name); } else { sfx.gentle(); msg = TEXT.wrongNo(T); }
+  showLabel(cap(T.name));
+  feedback(msg);
+  await Promise.all([speak(msg), wait(2.4)]); guard(id);
+  hideDialog();
+  hideLabel();
+  await sun.run(tripApi(id)); guard(id);
+  hideBanner();
+  await photoStep(id, T);
 }
 
 async function runEncounter(id, T, used) {
@@ -629,6 +696,7 @@ async function playRound(destId) {
   try {
     playMusic(null); // no music on the launch pad
     await fade(true); guard(id);
+    wearShield(destId === 'sun');
     // --- launch pad
     scenes.launch.reset();
     setScene(scenes.launch);
@@ -682,6 +750,7 @@ async function playRound(destId) {
         await runEncounter(id, T, used);
         await scenes.travel.warp(1.6); guard(id);
       }
+      if (pid === 'sun') { await runSun(id, T, name); break; }
       const tex = await loadTexture(planetTexUrl(pid)); guard(id);
       scenes.travel.setPlanet(pid, tex);
       sfx.appear();
@@ -778,10 +847,17 @@ async function playRound(destId) {
 
 async function celebrateDecors(id) {
   const decors = newDecors();
-  if (!decors.length) return;
-  markDecorsSeen();
-  const names = decors.map((d) => d.name);
-  await celebrate(TEXT.newDecorTitle(names.length), [], TEXT.newDecor(names)); guard(id);
+  if (decors.length) {
+    markDecorsSeen();
+    const names = decors.map((d) => d.name);
+    await celebrate(TEXT.newDecorTitle(names.length), [], TEXT.newDecor(names)); guard(id);
+  }
+  // said once: the Sun shield can be bought
+  if (!canVisitSun() && !progress.shieldSeen && purse() >= SHIELD.price) {
+    progress.shieldSeen = true;
+    saveProgress();
+    await celebrate(TEXT.shieldReadyTitle, ['sun'], TEXT.shieldReady); guard(id);
+  }
 }
 
 // The way back to Earth, offered on the victory screen: a small game, the
@@ -1021,6 +1097,13 @@ document.addEventListener('pointerdown', () => unlockAudio(), { passive: true })
 // ---------------------------------------------------------------------------
 $('play').addEventListener('click', () => { unlockAudio(); sfx.tap(); goChoose(); });
 $('garage-btn').addEventListener('click', () => { unlockAudio(); sfx.tap(); goGarage(); });
+document.querySelectorAll('.g-tabs button').forEach((b) => b.addEventListener('click', () => {
+  sfx.tap();
+  garageTab(b.dataset.tab);
+  speak(b.dataset.tab === 'shop' ? TEXT.garageSpeech : TEXT.paintSpeech, { silentWait: false });
+}));
+$('need-shield-go').addEventListener('click', () => { sfx.tap(); goGarage(SHIELD.id); });
+$('need-shield-later').addEventListener('click', () => { sfx.tap(); stopSpeaking(); $('need-shield').classList.remove('active'); });
 $('carnet-btn').addEventListener('click', () => { unlockAudio(); sfx.tap(); goCarnet(); });
 $('go').addEventListener('click', () => { if (!selected) return; unlockAudio(); sfx.tap(); playRound(selected); });
 document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => { sfx.tap(); stopSpeaking(); goHome(); }));
@@ -1042,6 +1125,7 @@ window.handleBack = () => {
   if (parentLock.closeKeypad()) return true;
   if ($('settings').classList.contains('active')) { closeSettings(); return true; }
   if ($('photo-view').classList.contains('active')) { $('photo-view').classList.remove('active'); return true; }
+  if ($('need-shield').classList.contains('active')) { $('need-shield').classList.remove('active'); return true; }
   if ($('confirm').classList.contains('active')) { $('confirm').classList.remove('active'); return true; }
   if (screen === 'hud') { $('confirm').classList.add('active'); return true; }
   if (screen !== 'home' && screen !== 'loading') { goHome(); return true; }
@@ -1094,6 +1178,7 @@ function frame() {
     moon: new MoonActivity(assets),
     belt: new BeltActivity(assets),
     landing: new LandingScene(assets),
+    sun: new SunScene(assets),
     garage: new GarageScene(assets),
   };
   setScene(scenes.home);

@@ -28,3 +28,4 @@ Ces principes sont devenus les règles communes de tous les jeux du projet
 | 23/12 | Demande de Clement : une étape de plus pour **revenir sur Terre**, et plus de choses en route avec des petits jeux. Le retour est *proposé* après la victoire, jamais imposé. |
 | 23/12 | Idée de Clement : traverser la **ceinture d'astéroïdes**. Elle n'apparaît que pour les destinations au-delà de Mars, comme en vrai. |
 | 23/12 | Clement trouve que les petits jeux « font bon marché » : leur dessin est repris dans un travail de design à part. |
+| 23/12 | Demande de Clement : faire le **tour du Soleil**, à condition d'améliorer la fusée, et pouvoir **acheter de nouvelles fusées**. « Acheter » = avec les étoiles gagnées, jamais d'argent réel. L'amélioration est un bouclier solaire, nécessaire pour y aller (comme la sonde Parker). Prix choisis sans lui : un voyage rapporte 10 à 20 étoiles. |

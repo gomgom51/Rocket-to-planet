@@ -6,7 +6,7 @@
 // The texts are swapped in place in the objects exported by data.js
 // (PLANETS, TEXT…), so the rest of the game simply reads them as before.
 
-import { PLANETS, NUMBERS, FEATURES, QUIZZES, COLORS, DECORS, TEXT } from './data.js';
+import { PLANETS, NUMBERS, FEATURES, QUIZZES, COLORS, DECORS, ROCKETS, SHIELD, TEXT } from './data.js';
 import EN from './lang/en.js';
 import RO from './lang/ro.js';
 import { settings } from './settings.js';
@@ -21,6 +21,7 @@ const FR = {
   quizzes: Object.fromEntries(QUIZZES.map((q) => [q.id, q.q])),
   colors: Object.fromEntries(COLORS.map((c) => [c.id, c.name])),
   decors: Object.fromEntries(DECORS.map((d) => [d.id, d.name])),
+  rockets: Object.fromEntries(ROCKETS.concat(SHIELD).map((r) => [r.id, r.name])),
   text: { ...TEXT },
 };
 
@@ -54,6 +55,7 @@ function applyTexts(lang) {
   QUIZZES.forEach((q) => { q.q = (L.quizzes && L.quizzes[q.id]) || FR.quizzes[q.id]; });
   COLORS.forEach((c) => { c.name = (L.colors && L.colors[c.id]) || FR.colors[c.id]; });
   DECORS.forEach((d) => { d.name = (L.decors && L.decors[d.id]) || FR.decors[d.id]; });
+  ROCKETS.concat(SHIELD).forEach((r) => { r.name = (L.rockets && L.rockets[r.id]) || FR.rockets[r.id]; });
   Object.assign(TEXT, FR.text, L.text);
   LANG = lang;
 }

@@ -147,10 +147,20 @@
     </button>
     <h2 class="screen-title" data-i18n="myRocket">Ma fusée</h2>
     <div class="garage-panel panel">
+      <div class="g-tabs">
+        <button data-tab="shop"><svg viewBox="0 0 24 24" class="ico"><path d="M12 2c3 2 5 6 5 10l2 3v4l-3-2h-8l-3 2v-4l2-3c0-4 2-8 5-10zm0 6.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6z"/></svg><span data-i18n="tabRockets">Fusées</span></button>
+        <button data-tab="paint"><svg viewBox="0 0 24 24" class="ico"><path d="M12 3a9 9 0 0 0 0 18c1.4 0 2-.9 2-1.9 0-1.2-.9-1.6-.9-2.6 0-.9.7-1.5 1.6-1.5H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8zM6.8 12.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm4.6 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg><span data-i18n="tabPaint">Couleurs</span></button>
+      </div>
+      <div id="g-shop">
+        <div id="g-rockets"></div>
+        <div id="g-shop-foot"><div id="g-shop-note"></div><button id="g-buy" class="big-btn primary"></button></div>
+      </div>
+      <div id="g-paint">
       <div class="g-row"><div class="g-label" data-i18n="color">Couleur</div><div id="g-body" class="swatches"></div></div>
       <div class="g-row"><div class="g-label" data-i18n="fins">Ailerons</div><div id="g-fins" class="swatches"></div></div>
       <div class="g-row"><div class="g-label" data-i18n="decor">Décor</div><div id="g-decor" class="decors"></div></div>
       <label id="g-name-row" class="switch"><input id="g-name" type="checkbox"><span id="g-name-label">Mon prénom sur la fusée</span></label>
+      </div>
     </div>
   </section>
 
@@ -166,6 +176,16 @@
       <div id="celebrate-imgs" class="celebrate-imgs"></div>
       <div id="celebrate-text" class="celebrate-text"></div>
       <button id="celebrate-ok" class="big-btn primary" data-i18n="great">Super&nbsp;!</button>
+    </div>
+  </section>
+
+  <!-- The Sun needs its shield -->
+  <section id="need-shield" class="modal">
+    <div class="panel celebrate-panel">
+      <img id="need-shield-img" alt="">
+      <div id="need-shield-text" class="celebrate-text"></div>
+      <button id="need-shield-go" class="big-btn primary" data-i18n="seeShield">Voir le bouclier</button>
+      <button id="need-shield-later" class="big-btn secondary" data-i18n="later">Plus tard</button>
     </div>
   </section>
 
@@ -206,7 +226,7 @@
       </details>
       <details class="credits">
         <summary data-i18n="privacy">Confidentialité</summary>
-        <p data-i18n-html="privacy1">Ce jeu ne collecte aucune donnée&nbsp;: pas de compte, pas de publicité, pas d’achat, pas de statistiques. Le prénom, les étoiles, les tampons et les photos souvenirs restent uniquement sur cet appareil et sont effacés en désinstallant le jeu. La voix est celle de l’appareil&nbsp;; le micro et l’appareil photo ne sont jamais utilisés.</p>
+        <p data-i18n-html="privacy1">Ce jeu ne collecte aucune donnée&nbsp;: pas de compte, pas de publicité, pas d’achat (les fusées s’obtiennent avec les étoiles gagnées en jouant, jamais avec de l’argent), pas de statistiques. Le prénom, les étoiles, les tampons et les photos souvenirs restent uniquement sur cet appareil et sont effacés en désinstallant le jeu. La voix est celle de l’appareil&nbsp;; le micro et l’appareil photo ne sont jamais utilisés.</p>
         <p data-i18n-html="privacy2">Politique complète&nbsp;: gomgom51.github.io/Rocket-to-planet/privacy.html</p>
       </details>
       <button id="settings-close" class="big-btn primary">OK</button>

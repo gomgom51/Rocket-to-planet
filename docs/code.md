@@ -32,10 +32,25 @@ code »). Ce document ajoute ce qu'un agent doit savoir en plus.
 * Essayer un jeu seul, dans la console : `game.debug.travel('mars')` puis
   `game.debug.minigame('satellite')` ; `game.debug.activity('belt')` ou `('landing')`.
 
+## Fusées, boutique et Soleil
+
+* `rockets.js` donne la forme (`HULLS`), `gfx.js` la peinture et les flammes.
+  Toutes les fusées ont la même hauteur (4,35) et des tuyères qui finissent à
+  y = -0,4 : une nouvelle fusée marche donc dans toutes les scènes. Ajouter
+  aussi une ligne dans `ROCKETS` (`data.js`) et son nom dans `lang/`.
+* `applyStyle()` change la forme, les couleurs et le bouclier. `wearShield(true)`
+  (`progress.js`) met le bouclier sur la fusée de toutes les scènes ; il n'est
+  porté que pour le voyage vers le Soleil.
+* Étoiles : `progress.stars` compte tout ce qui a été gagné (les décors en
+  dépendent et ne se perdent jamais), `progress.spent` ce qui est dépensé ;
+  le compteur affiche `purse()`, la différence.
+* Le Soleil est dans `PLANETS` mais pas dans `DESTINATIONS` (il ne compte pas
+  pour débloquer les lunes) ; `playRound` passe par `runSun`.
+
 ## Données gardées (`localStorage`)
 
 `fusee-planetes-settings-v1` (réglages), `fusee-planetes-progress-v1`
-(étoiles, tampons, style de la fusée ; `visits.earth` compte les retours), `fusee-planetes-photos-v1`,
+(étoiles gagnées et dépensées, fusées achetées `owned`, tampons, style de la fusée ; `visits.earth` compte les retours), `fusee-planetes-photos-v1`,
 `fusee-planetes-visited-v1` (ancien format, migré au démarrage), et la clé
 du verrou parental.
 

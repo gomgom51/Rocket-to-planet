@@ -52,6 +52,12 @@ Les planètes déjà visitées reçoivent une étoile dorée dans le menu.
   route, reconnaître la Terre, traverser l’atmosphère, ouvrir les parachutes, se
   poser sur la mer et faire coucou au bateau. La carte montre le chemin du
   retour, et la Terre a son tampon et sa photo dans le carnet.
+* **Le tour du Soleil** : une mission à part, qui demande d’abord le
+  **bouclier solaire** (à acheter avec ses étoiles dans « Ma fusée »). On passe
+  devant Vénus et Mercure, on ouvre le bouclier comme un parasol, puis on fait un
+  tour complet en quatre étapes : une boucle de gaz, une tache solaire, une
+  comète, et la Terre toute petite au loin. Le jeu rappelle à la fin qu’en vrai
+  on ne regarde jamais le Soleil.
 * **Une activité à l’arrivée** :
   * Mars : aider le robot à ramasser les cailloux qui brillent ;
   * Saturne : traverser les anneaux et attraper les cristaux de glace ;
@@ -65,9 +71,13 @@ Les planètes déjà visitées reçoivent une étoile dorée dans le menu.
   Pluton et une comète se débloquent. Après 3 de ces destinations bonus,
   six nouvelles lunes arrivent : Io, Ganymède, Callisto, Encelade, Triton et
   Charon.
+* **De nouvelles fusées** dans « Ma fusée », à acheter avec les étoiles gagnées
+  (jamais avec de l’argent) : grand lanceur (20), navette spatiale (40), fusée
+  lunaire (60), fusée d’acier (80), et le bouclier solaire (30). Toucher une
+  fusée la montre ; le bouton « Acheter » la prend.
 * **Ma fusée** : choisir la couleur de la fusée et des ailerons, son prénom
   peint dessus, et des décors (étoiles, cœurs, pois, planètes, arc-en-ciel,
-  flammes) qui se débloquent avec les étoiles.
+  flammes) qui se débloquent avec toutes les étoiles gagnées, même dépensées.
 
 ## Pensé pour le syndrome de Williams
 
@@ -204,6 +214,8 @@ formulaires des stores dans [store/listing.md](store/listing.md).
   * `js/activities.js` : les activités à l’arrivée (Mars, Saturne, la Lune) et la
     ceinture d’astéroïdes.
   * `js/landing.js` : le retour sur Terre (atmosphère, parachutes, mer, bateau).
+  * `js/sun.js` : le tour du Soleil.
+  * `js/rockets.js` : la forme des fusées et le bouclier solaire.
   * `js/screens.js` : le carnet de bord et « Ma fusée ».
   * `js/progress.js` : les étoiles, tampons, photos et le style de la fusée.
   * `js/main.js` : le déroulement de la partie et les écrans.

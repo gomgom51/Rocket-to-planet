@@ -15,10 +15,11 @@
 | 16/12 | #5 | Six nouvelles lunes |
 | 17/12 | #6 | Verrou parental (jeu + modèle) |
 | 23/12 | #9 | Retour sur Terre, ceinture d'astéroïdes et quatre petits jeux en route |
+| 23/12 | #11 | Tour du Soleil, bouclier solaire et quatre fusées à acheter avec les étoiles |
 
 ## Reste à faire
 
 * Tester le verrou parental sur un vrai téléphone.
-* Relecture native du roumain (dont les phrases des petits jeux et du retour, PR #9).
+* Relecture native du roumain (dont les phrases des petits jeux et du retour, PR #9 ; du Soleil et de la boutique, PR #11).
 * Publication Google Play quand Clement le décide (étapes dans RELEASE.md :
   compte développeur, clé d'envoi, fiche).
