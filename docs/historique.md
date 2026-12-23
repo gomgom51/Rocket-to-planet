@@ -16,6 +16,7 @@
 | 17/12 | #6 | Verrou parental (jeu + modèle) |
 | 23/12 | #9 | Retour sur Terre, ceinture d'astéroïdes et quatre petits jeux en route |
 | 23/12 | #11 | Tour du Soleil, bouclier solaire et quatre fusées à acheter avec les étoiles |
+| 23/12 | #10 | Look réaliste : rencontres, petits jeux, Lune, Mars, anneaux, parachutes, bateau |
 
 ## Reste à faire
 

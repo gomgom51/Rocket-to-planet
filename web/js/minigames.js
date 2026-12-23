@@ -9,7 +9,7 @@
 // the trip, which stops the game.
 
 import { THREE } from './gfx.js';
-import { createAstronaut, createSatellite, glowSprite, shapeTexture, singingStarTexture, numberStarTexture, SHAPES } from './models.js';
+import { createAstronaut, createSatellite, createSingingSun, createBeam, createPiece, createHole, glowSprite, numberStarTexture, SHAPES } from './models.js';
 import { TEXT } from './data.js';
 import { lerp, smooth, tween } from './util.js';
 
@@ -86,28 +86,24 @@ function reminder(api, text) {
 // ---------------------------------------------------------------------------
 export async function singingStars(ts, api) {
   const st = openStage(ts);
-  const colors = ['#ff6b6b', '#ffd23f', '#5fe08a', '#5ab4ff'];
-  const spots = [[-0.48, 0.64], [0.48, 0.64], [-0.48, 0.2], [0.48, 0.2]];
-  const size = Math.min(st.hw * 0.86, st.hh * 0.42);
+  const colors = [0xff4a2e, 0xffb020, 0x4fd28a, 0x4a93ff];
+  const spots = [[-0.48, 0.62], [0.48, 0.62], [-0.48, 0.18], [0.48, 0.18]];
+  const size = Math.min(st.hw * 0.3, st.hh * 0.15);
   const stars = colors.map((c, i) => {
-    const calm = singingStarTexture(c, false);
-    const open = singingStarTexture(c, true);
-    const obj = new THREE.Sprite(new THREE.SpriteMaterial({ map: calm, transparent: true, depthWrite: false }));
+    const obj = createSingingSun(c);
     obj.position.copy(st.at(...spots[i]));
-    const glow = glowSprite(new THREE.Color(c), size * 1.7, 0);
-    glow.position.copy(obj.position).setZ(-0.5);
-    st.group.add(glow, obj);
-    return { obj, glow, calm, open, y: obj.position.y, sing: 0 };
+    obj.scale.setScalar(size);
+    st.group.add(obj);
+    return { obj, y: obj.position.y, sing: 0 };
   });
   let hint = -1;
   st.onFrame = (t, dt) => stars.forEach((s, i) => {
     s.sing = Math.max(0, s.sing - dt);
     const singing = s.sing > 0;
-    s.obj.material.map = singing ? s.open : s.calm;
-    const beat = singing ? 1.2 : i === hint ? 1.06 + Math.sin(t * 5) * 0.08 : 1;
+    const beat = singing ? 1.18 : i === hint ? 1.06 + Math.sin(t * 5) * 0.08 : 1;
     s.obj.scale.setScalar(lerp(s.obj.scale.x, size * beat, 1 - Math.exp(-14 * dt)));
     s.obj.position.y = s.y + Math.sin(t * 1.3 + i * 1.7) * 0.25;
-    s.glow.material.opacity = lerp(s.glow.material.opacity, singing ? 0.9 : i === hint ? 0.45 : 0, 1 - Math.exp(-10 * dt));
+    s.obj.userData.update(dt, singing, i === hint ? 0.6 + Math.sin(t * 5) * 0.4 : 0);
   });
   const sing = (i) => { stars[i].sing = 0.5; api.sfx.note(i); };
   const play = async (seq) => {
@@ -177,7 +173,7 @@ export async function singingStars(ts, api) {
 // ---------------------------------------------------------------------------
 const CONSTELLATIONS = [
   // the handle points up so that the stars are far apart on a phone
-  { id: 'dipper', pts: [[-0.12, 1], [-0.52, 0.6], [-0.47, 0.28], [-0.38, -0.08], [0.12, -0.16], [0.15, -0.8], [-0.47, -0.86]], close: 3, size: [7.6, 7.2] },
+  { id: 'dipper', pts: [[-0.12, 0.92], [-0.52, 0.6], [-0.47, 0.28], [-0.38, -0.08], [0.12, -0.16], [0.15, -0.8], [-0.47, -0.86]], close: 3, size: [7.6, 6.4] },
   { id: 'cassiopeia', pts: [[-1, 0.35], [-0.5, -0.4], [0, 0.2], [0.45, -0.5], [1, 0.3]], size: [5.6, 6] },
   { id: 'dolphin', pts: [[-0.7, -0.9], [-0.2, -0.15], [0.05, 0.5], [0.75, 0.75], [0.5, 0.05]], close: 1, size: [6, 6.6] },
 ];
@@ -188,12 +184,12 @@ export async function constellation(ts, api) {
   const def = shuffled(CONSTELLATIONS.filter((c) => c.id !== lastConstellation))[0];
   lastConstellation = def.id;
   const fit = Math.min(1, st.hw / 7.2);
-  const center = st.at(0, 0.41);
+  const center = st.at(0, 0.37);
   const pos = def.pts.map(([x, y]) => V3(center.x + x * def.size[0] * fit, center.y + y * def.size[1] * fit, 0));
   const stars = pos.map((p, i) => {
     const obj = new THREE.Sprite(new THREE.SpriteMaterial({ map: numberStarTexture(i + 1), transparent: true, depthWrite: false }));
     obj.position.copy(p);
-    const glow = glowSprite(0xffe9a8, 5, 0);
+    const glow = glowSprite(0x8fbcff, 6, 0);
     glow.position.copy(p).setZ(-0.4);
     st.group.add(glow, obj);
     return { obj, glow, on: false };
@@ -205,16 +201,16 @@ export async function constellation(ts, api) {
     party = Math.max(0, party - dt);
     stars.forEach((s, i) => {
       const wave = Math.sin(t * 4 + (party ? i : 0));
-      const sc = s.on ? 2.5 + (party ? wave * 0.5 : 0) : i === next ? 2.9 + wave * 0.25 * help : 2.3;
+      const sc = s.on ? 4.4 + (party ? wave * 0.7 : 0) : i === next ? 5 + wave * 0.4 * help : 3.9;
       s.obj.scale.setScalar(sc);
-      s.obj.material.opacity = s.on || i === next ? 1 : 0.62;
+      s.obj.material.opacity = s.on || i === next ? 1 : 0.7;
       s.glow.material.opacity = s.on ? 0.7 : i === next ? (0.3 + 0.2 * wave) * help : 0;
     });
   };
   const line = (a, b) => {
     const from = pos[a];
     const to = pos[b];
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.2), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.85, depthWrite: false }));
+    const mesh = createBeam();
     mesh.rotation.z = Math.atan2(to.y - from.y, to.x - from.x);
     st.group.add(mesh);
     const len = from.distanceTo(to);
@@ -272,7 +268,7 @@ export async function astronauts(ts, api) {
   const crew = spots.map(([nx, ny], i) => {
     const obj = new THREE.Group();
     const body = createAstronaut();
-    body.position.y = -1; // turn around the belly, not the feet
+    body.position.y = -1.05; // turn around the belly, not the feet
     obj.add(body);
     obj.position.copy(st.at(nx, ny));
     obj.scale.setScalar(2.5);
@@ -284,8 +280,10 @@ export async function astronauts(ts, api) {
     const a = t + c.phase;
     c.obj.position.set(c.home.x + Math.sin(a * 0.6) * 0.4, c.home.y + Math.sin(a * 0.9) * 0.45, 0);
     c.obj.rotation.set(Math.sin(a * 0.5) * 0.25, Math.sin(a * 0.4) * 0.5, Math.sin(a * 0.7) * 0.35);
-    c.limbs.armR.rotation.z = -2.4 + Math.sin(a * 5) * 0.35; // waving
-    c.limbs.armR.position.set(0.42, 1.45, 0);
+    c.limbs.armR.rotation.z = 2.4 + Math.sin(a * 5) * 0.35; // waving
+    c.limbs.armL.rotation.z = -0.7 - Math.sin(a) * 0.2;
+    c.limbs.shinL.rotation.x = 0.5;
+    c.limbs.shinR.rotation.x = 0.3 + Math.sin(a * 1.1) * 0.2;
     c.limbs.legL.rotation.x = Math.sin(a * 1.4) * 0.3;
     c.limbs.legR.rotation.x = -Math.sin(a * 1.4) * 0.3;
   });
@@ -327,6 +325,7 @@ export async function astronauts(ts, api) {
 // ---------------------------------------------------------------------------
 // Satellite: three pieces are missing, find the one with the right shape.
 // ---------------------------------------------------------------------------
+const HOLE = 1.45; // size of the places on the satellite
 export async function satellite(ts, api) {
   const st = openStage(ts);
   const sat = createSatellite();
@@ -334,32 +333,30 @@ export async function satellite(ts, api) {
   sat.scale.setScalar(fit);
   sat.position.copy(st.at(0, 0.5));
   st.group.add(sat);
-  const flat = (tex, size) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
-    m.renderOrder = 5;
-    return m;
-  };
   const ids = shuffled(Object.keys(SHAPES));
   const holes = ids.slice(0, 3).map((id, i) => {
-    const obj = flat(shapeTexture(id, true), 3);
+    const obj = createHole(id);
     obj.position.set((i - 1) * 3.6, 0, 1.3);
+    obj.scale.setScalar(HOLE);
     sat.add(obj);
     return { id, obj };
   });
+  const size = Math.min(1.5, st.hw * 0.23);
   let current = -1;
   let pieces = [];
   st.onFrame = (t, dt) => {
     sat.userData.update(dt);
     sat.position.y = st.hh * 0.5 + Math.sin(t * 0.8) * 0.3;
     sat.rotation.z = Math.sin(t * 0.5) * 0.03;
-    holes.forEach((h, i) => h.obj.scale.setScalar(i === current ? 1.08 + Math.sin(t * 4) * 0.08 : 1));
+    holes.forEach((h, i) => h.obj.scale.setScalar(HOLE * (i === current ? 1.05 + Math.sin(t * 4) * 0.06 : 1)));
     pieces.forEach((p, i) => {
       if (p.flying) return;
       p.shake = Math.max(0, p.shake - dt);
       p.obj.position.x = p.home.x + Math.sin(p.shake * 40) * p.shake * 0.8;
       p.obj.position.y = p.home.y + Math.sin(t * 1.6 + i * 2) * 0.25;
       const glow = p.hint ? 1.12 + Math.sin(t * 5) * 0.1 : 1;
-      p.obj.scale.setScalar(glow);
+      p.obj.scale.setScalar(size * glow);
+      p.obj.rotation.set(Math.sin(t * 0.9 + i) * 0.12, Math.sin(t * 0.7 + i * 2) * 0.3, 0);
     });
   };
 
@@ -370,7 +367,8 @@ export async function satellite(ts, api) {
     const id = holes[n].id;
     const others = shuffled(ids.filter((o) => o !== id)).slice(0, 2);
     pieces = shuffled([id, ...others]).map((pid, i) => {
-      const obj = flat(shapeTexture(pid, false), Math.min(3.6, st.hw * 0.56));
+      const obj = createPiece(pid);
+      obj.scale.setScalar(size);
       const home = st.at((i - 1) * 0.64, 0.07, 2);
       obj.position.copy(home);
       st.group.add(obj);
@@ -394,22 +392,27 @@ export async function satellite(ts, api) {
       });
     });
     rem.stop();
-    right.flying = true;
+    pieces.forEach((p) => { p.flying = true; });
     const from = right.obj.position.clone();
     const size0 = right.obj.scale.x;
-    const size1 = 3 * fit / right.obj.geometry.parameters.width;
+    const size1 = HOLE * fit;
+    const turn = right.obj.rotation.clone();
     api.sfx.select();
     await tween(0.7, (k) => {
       const to = st.group.worldToLocal(holes[n].obj.getWorldPosition(V3()));
       right.obj.position.lerpVectors(from, to, k).setZ(2.2);
       right.obj.scale.setScalar(lerp(size0, size1, k));
-      pieces.forEach((p) => { if (p !== right) p.obj.material.opacity = 1 - k; });
+      right.obj.rotation.set(turn.x * (1 - k), turn.y * (1 - k), 0);
+      pieces.forEach((p) => { if (p !== right) p.obj.position.y = p.home.y - k * k * st.hh; });
     }, smooth);
     // the piece now belongs to the satellite
-    holes[n].obj.material.map = right.obj.material.map;
     pieces.forEach((p) => st.group.remove(p.obj));
+    right.obj.position.set(0, 0, 0.1);
+    right.obj.rotation.set(0, 0, 0);
+    right.obj.scale.setScalar(1);
+    holes[n].obj.add(right.obj);
     pieces = [];
-    st.sparkle(from.copy(right.obj.position), 0x9fffb8);
+    st.sparkle(st.group.worldToLocal(right.obj.getWorldPosition(V3())), 0x9fffb8);
     sat.userData.light(n);
     api.sfx.good();
     api.addStars(1);
