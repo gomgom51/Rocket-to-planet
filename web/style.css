@@ -285,7 +285,7 @@ body[data-screen="loading"] .star-count { display: none; }
 .screen.page { background: radial-gradient(ellipse at 50% 0%, rgba(20,40,90,0.55), rgba(2,3,10,0.85) 70%); }
 .page-scroll { flex: 1; width: 100%; max-width: 680px; overflow-y: auto; padding: 4px 2px 20px; -webkit-overflow-scrolling: touch; }
 .section-title { font-size: 22px; margin: 14px 4px 10px; color: var(--muted); }
-#stamps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+#stamps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .stamp {
   position: relative; aspect-ratio: 0.85; border-radius: 18px; padding: 8px 6px; display: flex; flex-direction: column; align-items: center; justify-content: center;
   background: #f4ead2; color: #5a3a18; border: 3px dashed #c99b56; box-shadow: 0 6px 16px rgba(0,0,0,0.35);
@@ -316,6 +316,39 @@ body[data-screen="loading"] .star-count { display: none; }
 .decor.on { border-color: var(--gold); box-shadow: 0 0 14px rgba(255,201,74,0.6); }
 .decor.locked { filter: grayscale(0.9) brightness(0.45); }
 .decor .lock { position: absolute; top: 14px; left: 0; right: 0; text-align: center; font-size: 15px; color: var(--gold); filter: none; }
+
+/* two tabs: rockets to buy, colours */
+.g-tabs { display: flex; gap: 10px; }
+.g-tabs button { flex: 1; min-height: 52px; border-radius: 18px; font-size: 20px; display: flex; align-items: center; justify-content: center; gap: 8px; background: rgba(255,255,255,0.08); border: 3px solid transparent; }
+.g-tabs button.on { border-color: var(--gold); background: rgba(255,201,74,0.18); }
+#g-paint { display: none; flex-direction: column; gap: 10px; }
+#g-shop { display: none; flex-direction: column; gap: 10px; }
+.garage-panel[data-tab="paint"] #g-paint, .garage-panel[data-tab="shop"] #g-shop { display: flex; }
+#g-rockets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.rocket-card { position: relative; border-radius: 18px; background: rgba(255,255,255,0.06); border: 3px solid transparent; padding: 4px 4px 7px; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+.rocket-card img { width: 100%; height: clamp(58px, 10.5vh, 96px); object-fit: contain; pointer-events: none; }
+.rocket-card .name { font-size: clamp(12px, 3.5vw, 16px); line-height: 1.1; min-height: 2.2em; display: flex; align-items: center; text-align: center; }
+.rocket-card .price { display: flex; align-items: center; gap: 4px; font-size: 17px; color: var(--gold); height: 22px; }
+.rocket-card .price.mine { color: #7dffb0; }
+.star-ico { width: 1.05em; height: 1.05em; fill: currentColor; flex: none; }
+.rocket-card.shown { border-color: var(--gold); background: rgba(255,201,74,0.16); }
+#g-shop-foot { height: 62px; display: flex; align-items: center; justify-content: center; }
+#g-shop-note { font-size: 21px; color: #7dffb0; text-align: center; }
+#g-buy { min-height: 60px; font-size: 25px; gap: 8px; white-space: nowrap; }
+#g-buy.missing { filter: grayscale(0.75) brightness(0.8); }
+#need-shield-img { height: 170px; object-fit: contain; }
+.planet-card.need-shield img { filter: brightness(0.5); }
+.planet-card .lock { position: absolute; top: 28%; left: 0; right: 0; text-align: center; font-size: 34px; pointer-events: none; }
+
+@media (max-height: 700px) {
+  .garage-panel { padding: 10px 10px 12px; }
+  .g-tabs button { min-height: 44px; font-size: 18px; }
+  .rocket-card { padding: 2px 4px 4px; }
+  .rocket-card img { height: 50px; }
+  #g-shop, #g-paint { gap: 6px; }
+  #g-shop-foot { height: 52px; }
+  #g-buy { min-height: 50px; font-size: 22px; }
+}
 
 /* ---------- celebrate ---------- */
 .celebrate-panel { width: 100%; max-width: 460px; padding: 22px 18px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }

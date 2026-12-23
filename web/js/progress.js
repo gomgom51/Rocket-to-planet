@@ -1,7 +1,7 @@
 // Progress kept on the device: stars, stamps (visits), photos, rocket style.
 // Everything is wrapped in try/catch: the game works even without storage.
 
-import { DESTINATIONS, BONUS, MOONS_AFTER, DECORS, DEFAULT_STYLE } from './data.js';
+import { DESTINATIONS, BONUS, MOONS_AFTER, DECORS, ROCKETS, SHIELD, DEFAULT_STYLE } from './data.js';
 
 const KEY = 'fusee-planetes-progress-v1';
 const PHOTOS_KEY = 'fusee-planetes-photos-v1';
@@ -22,6 +22,8 @@ function load() {
   p.style = { ...DEFAULT_STYLE, ...(p.style || {}) };
   p.visits = p.visits || {};
   p.decorsSeen = p.decorsSeen || ['classic', 'none'];
+  p.spent = p.spent || 0;
+  p.owned = p.owned || ['classic'];
   return p;
 }
 
@@ -38,6 +40,22 @@ export function addStars(n = 1) {
   progress.stars += n;
   saveProgress();
   starListeners.forEach((fn) => fn(progress.stars, n));
+}
+
+// ---- shop -------------------------------------------------------------------
+// progress.stars counts every star ever earned (the decorations depend on it
+// and are never lost); what is left to spend is the purse.
+export const purse = () => Math.max(0, progress.stars - progress.spent);
+export const owns = (id) => progress.owned.includes(id);
+export const canVisitSun = () => owns(SHIELD.id);
+export function buy(id) {
+  const item = ROCKETS.concat(SHIELD).find((r) => r.id === id);
+  if (!item || owns(id) || purse() < item.price) return false;
+  progress.spent += item.price;
+  progress.owned.push(id);
+  saveProgress();
+  starListeners.forEach((fn) => fn(progress.stars, 0));
+  return true;
 }
 
 // Decorations unlocked by the stars but not announced yet.
@@ -64,7 +82,10 @@ export const visitedBonus = () => BONUS.filter((id) => visitCount(id) > 0).lengt
 export const moonsUnlocked = () => bonusUnlocked() && visitedBonus() >= MOONS_AFTER;
 
 // ---- rocket style ----------------------------------------------------------
-export const getStyle = () => progress.style;
+// The Sun shield is only worn for the trip to the Sun.
+let shieldWorn = false;
+export function wearShield(on) { shieldWorn = on; }
+export const getStyle = () => ({ ...progress.style, shield: shieldWorn });
 export function setStyle(patch) {
   Object.assign(progress.style, patch);
   saveProgress();

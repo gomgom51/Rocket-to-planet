@@ -83,6 +83,13 @@ export const PLANETS = {
     fact: 'Neptune est la planète la plus loin du Soleil. Il y souffle des vents très forts !',
     activity: { type: 'spot', u: 0.54, v: 0.6, radius: 0.3, label: 'la tache sombre' },
   },
+  // ---- the Sun (once the rocket has its shield); its own scene is sun.js ----
+  sun: {
+    id: 'sun', name: 'le Soleil', short: 'Soleil', kind: 'star', tilt: 0.12, spin: 0.03,
+    orbit: 0, mapSize: 0.8, size: 109,
+    hint: 'Le Soleil est énorme, et il brille très fort.',
+    fact: 'Le Soleil est une étoile : c’est l’étoile la plus proche de nous. Il est si gros qu’on pourrait y mettre un million de Terres !',
+  },
   // ---- bonus destinations (unlocked after visiting the 7 planets) ----
   moon: {
     id: 'moon', name: 'la Lune', short: 'Lune', kind: 'moon', parent: 'earth', tilt: 0.03, spin: 0.03, face: 0.25,
@@ -227,6 +234,9 @@ export const NUMBERS = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six',
 
 export const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 export const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+// "jusqu'à la Lune", but "jusqu'au Soleil"
+const upTo = (p) => (p.name.startsWith('le ') ? `jusqu’au ${p.name.slice(3)}` : `jusqu’à ${p.name}`);
+const plural = (n) => (n > 1 ? 's' : '');
 // "a, b et c"
 const list = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} et ${names[names.length - 1]}` : names[0]);
 
@@ -297,7 +307,19 @@ export const DECORS = [
   { id: 'flames', name: 'Flammes', stars: 60 },
 ];
 
-export const DEFAULT_STYLE = { body: 'white', fins: 'red', decor: 'classic', name: true };
+// Rockets sold in « Ma fusée » for the stars earned while playing (no real
+// money anywhere). Their shapes are in rockets.js.
+export const ROCKETS = [
+  { id: 'classic', name: 'Fusée classique', price: 0 },
+  { id: 'boosters', name: 'Grand lanceur', price: 20 },
+  { id: 'shuttle', name: 'Navette spatiale', price: 40 },
+  { id: 'moon', name: 'Fusée lunaire', price: 60 },
+  { id: 'steel', name: 'Fusée d’acier', price: 80 },
+];
+// Fits any rocket; needed to go around the Sun.
+export const SHIELD = { id: 'shield', name: 'Bouclier solaire', price: 30 };
+
+export const DEFAULT_STYLE = { rocket: 'classic', body: 'white', fins: 'red', decor: 'classic', name: true };
 
 // ---------------------------------------------------------------------------
 // Sentences
@@ -311,7 +333,7 @@ export const TEXT = {
   liftoff: 'Décollage !',
   space: () => pick(['Nous sommes dans l’espace !', 'Ça y est, nous sommes dans l’espace !']),
   approach: () => pick(['Une planète en vue !', 'Regarde, une planète !', 'Oh, une planète !']),
-  approachBody: (p) => (p.kind === 'comet' ? 'Oh, regarde ! Qu’est-ce que c’est ?' : p.kind === 'moon' ? 'Regarde, une lune !' : null),
+  approachBody: (p) => (p.kind === 'comet' ? 'Oh, regarde ! Qu’est-ce que c’est ?' : p.kind === 'star' ? 'Oh, regarde ! Comme ça brille !' : p.kind === 'moon' ? 'Regarde, une lune !' : null),
 
   // classic question
   question: (target) => `Est-ce que c’est ${target.name} ?`,
@@ -330,9 +352,9 @@ export const TEXT = {
 
   arrive: (t) => `Nous arrivons en orbite autour de ${t.name} !`,
   victoryTitle: (name) => (name ? `Bravo ${name} !` : 'Bravo !'),
-  victoryLine: (t) => `Tu as voyagé de la Terre jusqu’à ${t.name} !`,
+  victoryLine: (t) => `Tu as voyagé de la Terre ${upTo(t)} !`,
   victorySpeech: (t, name) =>
-    `Bravo${name ? ' ' + name : ''} ! Mission réussie ! Tu as voyagé de la Terre jusqu’à ${t.name}. ${t.fact}`,
+    `Bravo${name ? ' ' + name : ''} ! Mission réussie ! Tu as voyagé de la Terre ${upTo(t)}. ${t.fact}`,
 
   // encounters during the trip
   starsIntro: 'Des étoiles filantes ! Touche-les pour les attraper !',
@@ -379,6 +401,30 @@ export const TEXT = {
   satGood: oneOf('Bravo !', 'Oui, c’est ça !', 'Parfait !', 'Super !'),
   satEnd: 'Le satellite est réparé ! Il peut de nouveau envoyer des messages à la Terre.',
 
+  // around the Sun
+  sunHot: 'Ouh, il fait très chaud ici ! Ouvre le bouclier solaire !',
+  shieldButton: 'Bouclier !',
+  shieldOpen: 'Bravo ! Le bouclier s’ouvre comme un parasol. Derrière, la fusée reste bien au frais.',
+  sunTurn: 'Et maintenant, on fait le tour du Soleil !',
+  sunLoop: {
+    find: 'Regarde, une grande boucle qui brille ! Touche-la !',
+    fact: 'C’est une boucle de gaz brûlant. Elle est plus grande que la Terre !',
+  },
+  sunSpot: {
+    find: 'Vois-tu la tache sombre sur le Soleil ? Touche-la !',
+    fact: 'C’est une tache solaire. Elle est un peu moins chaude que le reste, alors elle paraît sombre.',
+  },
+  sunComet: {
+    find: 'Une comète passe près du Soleil ! Touche-la !',
+    fact: 'Bravo ! Sa queue est toujours du côté opposé au Soleil.',
+  },
+  sunEarth: {
+    find: 'Et là-bas, ce petit point bleu… Touche-le !',
+    fact: 'C’est la Terre, notre maison ! Elle est toute petite, vue d’ici.',
+  },
+  sunDone: 'Bravo ! Tu as fait tout le tour du Soleil !',
+  sunEyes: 'Et souviens-toi : en vrai, on ne regarde jamais le Soleil avec ses yeux. Il brille trop fort !',
+
   // coming back to Earth
   homeAsk: 'Et maintenant, veux-tu rentrer sur Terre ?',
   homeGo: (p) => `Au revoir, ${p.name} ! On rentre à la maison.`,
@@ -392,8 +438,8 @@ export const TEXT = {
   boat: 'Un bateau vient nous chercher ! Fais-lui coucou !',
   boatReply: 'Coucou ! Bienvenue à la maison !',
   homeTitle: (name) => (name ? `Bon retour, ${name} !` : 'Bon retour !'),
-  homeLine: (t) => `De la Terre jusqu’à ${t.name}, et retour !`,
-  homeSpeech: (t, name) => `Bon retour sur Terre${name ? ', ' + name : ''} ! Quel beau voyage ! De la Terre jusqu’à ${t.name}, et retour à la maison. ${PLANETS.earth.fact}`,
+  homeLine: (t) => `De la Terre ${upTo(t)}, et retour !`,
+  homeSpeech: (t, name) => `Bon retour sur Terre${name ? ', ' + name : ''} ! Quel beau voyage ! De la Terre ${upTo(t)}, et retour à la maison. ${PLANETS.earth.fact}`,
 
   // arrival activities
   roverIntro: 'Nous sommes sur Mars ! Aide le robot à ramasser les cailloux. Touche un caillou !',
@@ -425,11 +471,26 @@ export const TEXT = {
   lockedMoons: (n) => `Encore ${n} destination${n > 1 ? 's' : ''} bonus à visiter pour découvrir de nouvelles lunes !`,
   lockedGrid: (n) => `Encore ${n} planète${n > 1 ? 's' : ''} à visiter pour des surprises !`,
   carnetSpeech: (n) => `Ton carnet de bord ! Tu as ${n} étoile${n > 1 ? 's' : ''}.`,
-  garageSpeech: 'Décore ta fusée !',
+  garageSpeech: 'Choisis ta fusée !',
+  paintSpeech: 'Décore ta fusée !',
+
+  // rockets and Sun shield, bought with the stars earned
+  shopItem: (r) => `${r.name} ! Prix : ${r.price} étoiles.`,
+  shopShield: (r) => `${r.name} ! Avec lui, ta fusée peut faire le tour du Soleil. Prix : ${r.price} étoiles.`,
+  shopBuy: (n) => `Acheter : ${n}`,
+  shopMissing: (n) => `Encore ${n}`,
+  shopMissingSpeech: (n) => `Il te manque ${n} étoile${plural(n)}. Continue tes voyages pour en gagner !`,
+  shopBought: oneOf('Bravo ! Elle est à toi !', 'Super ! Voici ta nouvelle fusée !', 'Et voilà, une nouvelle fusée pour toi !'),
+  shopShieldBought: 'Bravo ! Ta fusée a son bouclier. Tu peux aller faire le tour du Soleil !',
+  shopMine: 'C’est ta fusée !',
+  shopShieldMine: 'Ta fusée est prête pour le Soleil !',
+  shieldReadyTitle: 'Assez d’étoiles !',
+  shieldReady: 'Tu as assez d’étoiles pour acheter le bouclier solaire ! Va voir dans « Ma fusée ».',
+  sunLocked: 'Le Soleil est brûlant ! Pour y aller, ta fusée a besoin d’un bouclier solaire.',
   notYet: 'pas encore',
   lockedStamp: 'Visite les 7 planètes pour découvrir de nouvelles destinations !',
   noPhotos: 'Prends des photos souvenirs en arrivant sur les planètes !',
-  decorLocked: (need, have) => `Il faut ${need} étoiles pour ce décor. Tu en as ${have}. Continue tes voyages !`,
+  decorLocked: (n) => `Gagne encore ${n} étoile${plural(n)} pour avoir ce décor. Continue tes voyages !`,
   nameOnRocket: (name) => `${name} sur la fusée`,
   loadError: 'Oups, le chargement a échoué. Ferme et rouvre le jeu.',
 

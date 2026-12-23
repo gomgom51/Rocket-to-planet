@@ -19,7 +19,7 @@ const NUM_F = ['zero', 'o', 'două', 'trei', 'patru', 'cinci', 'șase', 'șapte'
 const de = (n) => (n % 100 >= 20 || (n >= 100 && n % 100 === 0) ? ' de' : '');
 const stars = (n) => (n === 1 ? 'o stea' : `${NUM_F[n] || n}${de(n)} stele`);
 // form after a preposition
-const TO = { earth: 'Pământ', moon: 'Lună', comet: 'cometă' };
+const TO = { earth: 'Pământ', moon: 'Lună', comet: 'cometă', sun: 'Soare' };
 const to = (p) => TO[p.id] || p.name;
 // "a, b și c"
 const list = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} și ${names[names.length - 1]}` : names[0]);
@@ -47,6 +47,11 @@ export default {
         'Pe Venus, o zi durează mai mult decât un an!',
         'Venus este cea mai strălucitoare planetă de pe cerul nostru, seara și dimineața.',
       ],
+    },
+    sun: {
+      name: 'Soarele', short: 'Soarele',
+      hint: 'Soarele este uriaș și strălucește foarte tare.',
+      fact: 'Soarele este o stea: este steaua cea mai apropiată de noi. Este atât de mare, încât ar încăpea în el un milion de Pământuri!',
     },
     earth: {
       name: 'Pământul', short: 'Pământul',
@@ -224,6 +229,11 @@ export default {
     lightgreen: 'Verde deschis', green: 'Verde', black: 'Negru',
   },
 
+  rockets: {
+    classic: 'Racheta clasică', boosters: 'Racheta mare', shuttle: 'Naveta spațială', moon: 'Racheta lunară', steel: 'Racheta de oțel',
+    shield: 'Scutul solar',
+  },
+
   decors: {
     classic: 'Clasic', none: 'Simplu', stars: 'Stele', hearts: 'Inimi',
     dots: 'Buline', planets: 'Planete', rainbow: 'Curcubeu', flames: 'Flăcări',
@@ -238,7 +248,7 @@ export default {
     liftoff: 'Decolare!',
     space: () => pick(['Suntem în spațiu!', 'Iată-ne în spațiu!']),
     approach: () => pick(['O planetă în față!', 'Uite, o planetă!', 'Oh, o planetă!']),
-    approachBody: (p) => (p.kind === 'comet' ? 'Oh, uite! Ce este asta?' : p.kind === 'moon' ? 'Uite, o lună!' : null),
+    approachBody: (p) => (p.kind === 'comet' ? 'Oh, uite! Ce este asta?' : p.kind === 'star' ? 'Oh, uite! Ce tare strălucește!' : p.kind === 'moon' ? 'Uite, o lună!' : null),
 
     // classic question
     question: (target) => `Este ${target.name}?`,
@@ -306,9 +316,33 @@ export default {
     satGood: oneOf('Bravo!', 'Da, așa este!', 'Perfect!', 'Super!'),
     satEnd: 'Satelitul este reparat! Poate trimite din nou mesaje spre Pământ.',
 
+    // around the Sun
+    sunHot: 'Uf, ce cald este aici! Deschide scutul solar!',
+    shieldButton: 'Scutul!',
+    shieldOpen: 'Bravo! Scutul se deschide ca o umbrelă de soare. În spatele lui, racheta stă la răcoare.',
+    sunTurn: 'Și acum, facem înconjurul Soarelui!',
+    sunLoop: {
+      find: 'Uite, o buclă mare care strălucește! Atinge-o!',
+      fact: 'Este o buclă de gaz fierbinte. Este mai mare decât Pământul!',
+    },
+    sunSpot: {
+      find: 'Vezi pata întunecată de pe Soare? Atinge-o!',
+      fact: 'Este o pată solară. Este puțin mai rece decât restul, de aceea pare întunecată.',
+    },
+    sunComet: {
+      find: 'O cometă trece pe lângă Soare! Atinge-o!',
+      fact: 'Bravo! Coada ei este mereu îndreptată în partea opusă Soarelui.',
+    },
+    sunEarth: {
+      find: 'Și acolo, departe, un punct mic și albastru… Atinge-l!',
+      fact: 'Este Pământul, casa noastră! De aici se vede foarte mic.',
+    },
+    sunDone: 'Bravo! Ai făcut înconjurul Soarelui!',
+    sunEyes: 'Și ține minte: în realitate, nu ne uităm niciodată direct la Soare. Strălucește prea tare!',
+
     // coming back to Earth
     homeAsk: 'Și acum, vrei să ne întoarcem pe Pământ?',
-    homeGo: (p) => `La revedere, ${p.name}! Mergem acasă.`,
+    homeGo: (p) => `La revedere, ${p.id === 'sun' ? 'Soare' : p.name}! Mergem acasă.`,
     homeSeen: 'Oh, uite! O planetă!',
     airIntro: 'Intrăm în atmosfera Pământului! Aerul se încălzește și strălucește în jurul rachetei.',
     chuteIntro: 'Deschide parașutele!',
@@ -356,11 +390,26 @@ export default {
       ? 'Încă o planetă de vizitat pentru surprize!'
       : `Încă ${n}${de(n)} planete de vizitat pentru surprize!`),
     carnetSpeech: (n) => (n > 0 ? `Jurnalul tău de bord! Ai ${stars(n)}.` : 'Jurnalul tău de bord! Încă nu ai nicio stea.'),
-    garageSpeech: 'Decorează-ți racheta!',
+    garageSpeech: 'Alege-ți racheta!',
+    paintSpeech: 'Decorează-ți racheta!',
+
+    // rockets and Sun shield, bought with the stars earned
+    shopItem: (r) => `${r.name}! Preț: ${stars(r.price)}.`,
+    shopShield: (r) => `${r.name}! Cu el, racheta ta poate face înconjurul Soarelui. Preț: ${stars(r.price)}.`,
+    shopBuy: (n) => `Cumpără: ${n}`,
+    shopMissing: (n) => `Încă ${n}`,
+    shopMissingSpeech: (n) => `Mai ai nevoie de ${stars(n)}. Mai călătorește ca să le câștigi!`,
+    shopBought: oneOf('Bravo! Este a ta!', 'Super! Iată racheta ta nouă!', 'Gata, ai o rachetă nouă!'),
+    shopShieldBought: 'Bravo! Racheta ta are acum un scut. Poți face înconjurul Soarelui!',
+    shopMine: 'Aceasta este racheta ta!',
+    shopShieldMine: 'Racheta ta este pregătită pentru Soare!',
+    shieldReadyTitle: 'Ai destule stele!',
+    shieldReady: 'Ai destule stele ca să cumperi scutul solar! Uită-te la „Racheta mea”.',
+    sunLocked: 'Soarele este fierbinte! Ca să ajungă acolo, racheta ta are nevoie de un scut solar.',
     notYet: 'încă nu',
     lockedStamp: 'Vizitează cele 7 planete ca să descoperi destinații noi!',
     noPhotos: 'Fă fotografii de amintire când ajungi pe planete!',
-    decorLocked: (need, have) => `Pentru acest model ai nevoie de ${stars(need)}. Acum ai ${have > 0 ? stars(have) : 'zero stele'}. Mai călătorește!`,
+    decorLocked: (n) => `Mai ai nevoie de ${stars(n)} pentru acest model. Mai călătorește!`,
     nameOnRocket: (name) => `${name} pe rachetă`,
     loadError: 'Hopa, încărcarea a eșuat. Închide jocul și deschide-l din nou.',
 
@@ -394,6 +443,10 @@ export default {
     goBack: 'Înapoi pe Pământ',
     stamps: 'Ștampilele mele',
     photos: 'Fotografiile mele',
+    tabRockets: 'Rachete',
+    tabPaint: 'Culori',
+    seeShield: 'Vezi scutul',
+    later: 'Mai târziu',
     color: 'Culoare',
     fins: 'Aripioare',
     decor: 'Model',
@@ -414,7 +467,7 @@ export default {
     credits2: 'Muzică creată cu Suno. Sunetul decolării: „Seamless rocket booster roar &amp; crackle”, freesound_community (Pixabay).',
     credits3: 'Motor 3D: three.js (licență MIT). Font: Nunito (SIL Open Font License).',
     privacy: 'Confidențialitate',
-    privacy1: 'Acest joc nu colectează nicio dată: fără cont, fără reclame, fără cumpărături, fără statistici. Prenumele, stelele, ștampilele și fotografiile de amintire rămân doar pe acest dispozitiv și se șterg la dezinstalarea jocului. Vocea este cea a dispozitivului; microfonul și camera nu sunt folosite niciodată.',
+    privacy1: 'Acest joc nu colectează nicio dată: fără cont, fără reclame, fără cumpărături (rachetele se iau cu stelele câștigate în joc, niciodată cu bani adevărați), fără statistici. Prenumele, stelele, ștampilele și fotografiile de amintire rămân doar pe acest dispozitiv și se șterg la dezinstalarea jocului. Vocea este cea a dispozitivului; microfonul și camera nu sunt folosite niciodată.',
     privacy2: 'Politica completă: gomgom51.github.io/Rocket-to-planet/privacy.html',
     confirm: 'Te întorci la ecranul de start?',
     rotate: 'Ține telefonul drept ca să joci',

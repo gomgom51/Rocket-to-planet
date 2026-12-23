@@ -566,7 +566,7 @@ export class TravelScene {
 
   // Inspection spot: planet big in the upper part of the screen.
   inspection(def) {
-    const frame = def.kind === 'comet' ? 1.75 : def.rings ? 2.4 : 1.12;
+    const frame = def.kind === 'comet' ? 1.75 : def.kind === 'star' ? 1.5 : def.rings ? 2.4 : 1.12;
     const frac = this.portrait ? 0.84 : 0.5;
     const cam = this.camera;
     cam.position.copy(this.camBase);
@@ -584,7 +584,7 @@ export class TravelScene {
     this.removePlanet();
     const def = PLANETS[id];
     this.def = def;
-    this.planet = createPlanet(def, tex, { radius: 10, segments: 96, ringTex: this.assets.rings });
+    this.planet = createPlanet(def, tex, { radius: 10, segments: 96, ringTex: this.assets.rings, sun: def.kind === 'star' });
     this.planet.setSun(this.sunDir);
     // a comet's tail points away from the Sun: turn it sideways so it shows
     if (def.kind === 'comet') this.planet.setSun(V3(0.85, 0.35, 0.4));
@@ -1023,7 +1023,9 @@ export class VictoryScene {
       addBody(parentId, V3(Math.cos(thD) * pd.orbit, 0, Math.sin(thD) * pd.orbit), true);
     }
     let destPos;
-    if (!ORDER.includes(destId)) {
+    if (destId === 'sun') {
+      this.planets.sun = this.sun;
+    } else if (!ORDER.includes(destId)) {
       if (nearEarth) {
         destPos = this.planets.earth.group.position.clone().add(V3(0.62, 0, -0.5));
       } else if (parentId) {
@@ -1041,6 +1043,7 @@ export class VictoryScene {
 
     // highlight halos under the Earth and the destination
     for (const id of ['earth', destId]) {
+      if (id === 'sun') continue; // it shines by itself
       const p = this.planets[id];
       const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture, color: id === 'earth' ? 0x6fb0ff : 0xffd25a, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.55 }));
       const sc = p.radius * (PLANETS[id].rings ? 6.5 : 4.2);
@@ -1059,7 +1062,8 @@ export class VictoryScene {
       const qb = new THREE.QuadraticBezierCurve3(earthPos, ctrl, destPos);
       for (let i = 0; i <= 40; i++) pts.push(qb.getPoint(i / 40).setY(0.02));
     } else {
-      const r2 = Math.hypot((parentId ? this.planets[parentId].group.position : destPos).x, (parentId ? this.planets[parentId].group.position : destPos).z);
+      // to the Sun: close to it, then one whole turn around it
+      const r2 = destId === 'sun' ? 1.25 : Math.hypot((parentId ? this.planets[parentId].group.position : destPos).x, (parentId ? this.planets[parentId].group.position : destPos).z);
       const a = (r1 + r2) / 2;
       const e = Math.abs(r2 - r1) / (r1 + r2);
       const outward = r2 > r1;
@@ -1069,6 +1073,12 @@ export class VictoryScene {
         const th = thE - phi;
         // the way home is the other half of the ellipse
         pts.push(V3(Math.cos(th) * r * (back ? -1 : 1), 0.02, Math.sin(th) * r));
+      }
+      if (destId === 'sun' && !back) {
+        for (let i = 1; i <= 72; i++) {
+          const th = thD - (i / 72) * Math.PI * 2;
+          pts.push(V3(Math.cos(th) * r2, 0.02, Math.sin(th) * r2));
+        }
       }
       if (parentId) {
         const last = pts[pts.length - 1];
@@ -1180,7 +1190,7 @@ export class VictoryScene {
     this.t += dt;
     this.pathU.uTime.value = this.t;
     this.pathU.uProgress.value = this.progress;
-    for (const id in this.planets) this.planets[id].update(dt * 0.5);
+    for (const id in this.planets) if (id !== 'sun') this.planets[id].update(dt * 0.5);
     this.sun.update(dt * 0.3);
     this.sunGlow.material.rotation += dt * 0.02;
     // rocket along the path
@@ -1253,7 +1263,7 @@ export function renderThumbnails(ids, small, rings, size = 256) {
   const out = {};
   for (const id of ids) {
     const def = PLANETS[id];
-    const p = createPlanet(def, small[id], { radius: 1, segments: 64, ringTex: rings });
+    const p = createPlanet(def, small[id], { radius: 1, segments: 64, ringTex: rings, sun: def.kind === 'star' && 'plain' });
     p.setSun(sun);
     p.body.rotation.y = faceRotation(def) + 0.2;
     if (def.rings) p.group.rotation.x = 0.28;

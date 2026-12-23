@@ -34,6 +34,11 @@ export default {
         'Venus is the brightest planet in our sky, in the evening and in the morning.',
       ],
     },
+    sun: {
+      name: 'the Sun', short: 'Sun',
+      hint: 'The Sun is huge, and it shines very brightly.',
+      fact: 'The Sun is a star: it is the star closest to us. It is so big that a million Earths could fit inside!',
+    },
     earth: {
       name: 'Earth', short: 'Earth',
       hint: 'Earth is blue and green, with white clouds.',
@@ -210,6 +215,11 @@ export default {
     lightgreen: 'Light green', green: 'Green', black: 'Black',
   },
 
+  rockets: {
+    classic: 'Classic rocket', boosters: 'Big launcher', shuttle: 'Space shuttle', moon: 'Moon rocket', steel: 'Steel rocket',
+    shield: 'Sun shield',
+  },
+
   decors: {
     classic: 'Classic', none: 'Plain', stars: 'Stars', hearts: 'Hearts',
     dots: 'Dots', planets: 'Planets', rainbow: 'Rainbow', flames: 'Flames',
@@ -224,7 +234,7 @@ export default {
     liftoff: 'Liftoff!',
     space: () => pick(['We are in space!', 'Here we are, in space!']),
     approach: () => pick(['A planet ahead!', 'Look, a planet!', 'Oh, a planet!']),
-    approachBody: (p) => (p.kind === 'comet' ? 'Oh, look! What is that?' : p.kind === 'moon' ? 'Look, a moon!' : null),
+    approachBody: (p) => (p.kind === 'comet' ? 'Oh, look! What is that?' : p.kind === 'star' ? 'Oh, look! It’s so bright!' : p.kind === 'moon' ? 'Look, a moon!' : null),
 
     // classic question
     question: (target) => `Is it ${target.name}?`,
@@ -292,9 +302,33 @@ export default {
     satGood: oneOf('Well done!', 'Yes, that’s it!', 'Perfect!', 'Great!'),
     satEnd: 'The satellite is fixed! It can send messages to Earth again.',
 
+    // around the Sun
+    sunHot: 'Phew, it’s very hot here! Open the Sun shield!',
+    shieldButton: 'Shield!',
+    shieldOpen: 'Well done! The shield opens like a parasol. Behind it, the rocket stays nice and cool.',
+    sunTurn: 'And now, let’s fly around the Sun!',
+    sunLoop: {
+      find: 'Look, a big glowing loop! Tap it!',
+      fact: 'It’s a loop of burning hot gas. It is bigger than Earth!',
+    },
+    sunSpot: {
+      find: 'Can you see the dark spot on the Sun? Tap it!',
+      fact: 'It’s a sunspot. It is a little less hot than the rest, so it looks dark.',
+    },
+    sunComet: {
+      find: 'A comet is passing near the Sun! Tap it!',
+      fact: 'Well done! Its tail always points away from the Sun.',
+    },
+    sunEarth: {
+      find: 'And over there, that little blue dot… Tap it!',
+      fact: 'It’s Earth, our home! It looks tiny from here.',
+    },
+    sunDone: 'Well done! You flew all the way around the Sun!',
+    sunEyes: 'And remember: in real life, never look at the Sun with your eyes. It is too bright!',
+
     // coming back to Earth
     homeAsk: 'And now, would you like to go back to Earth?',
-    homeGo: (p) => `Goodbye, ${p.name}! We are going home.`,
+    homeGo: (p) => `Goodbye, ${p.short || p.name}! We are going home.`,
     homeSeen: 'Oh, look! A planet!',
     airIntro: 'We are coming into Earth’s sky! The air gets hot and glows around the rocket.',
     chuteIntro: 'Open the parachutes!',
@@ -338,11 +372,26 @@ export default {
     lockedMoons: (n) => `${n} more bonus destination${n > 1 ? 's' : ''} to visit to discover new moons!`,
     lockedGrid: (n) => `${n} more planet${n > 1 ? 's' : ''} to visit for surprises!`,
     carnetSpeech: (n) => `Your logbook! You have ${n} star${n === 1 ? '' : 's'}.`,
-    garageSpeech: 'Decorate your rocket!',
+    garageSpeech: 'Choose your rocket!',
+    paintSpeech: 'Decorate your rocket!',
+
+    // rockets and Sun shield, bought with the stars earned
+    shopItem: (r) => `${r.name}! Price: ${r.price} stars.`,
+    shopShield: (r) => `${r.name}! With it, your rocket can fly around the Sun. Price: ${r.price} stars.`,
+    shopBuy: (n) => `Buy: ${n}`,
+    shopMissing: (n) => `${n} more`,
+    shopMissingSpeech: (n) => `You need ${n} more star${n === 1 ? '' : 's'}. Keep traveling to earn them!`,
+    shopBought: oneOf('Well done! It’s yours!', 'Great! Here is your new rocket!', 'There you go, a new rocket for you!'),
+    shopShieldBought: 'Well done! Your rocket has its shield. Now you can fly around the Sun!',
+    shopMine: 'This is your rocket!',
+    shopShieldMine: 'Your rocket is ready for the Sun!',
+    shieldReadyTitle: 'Enough stars!',
+    shieldReady: 'You have enough stars to buy the Sun shield! Go and look in “My rocket”.',
+    sunLocked: 'The Sun is burning hot! To go there, your rocket needs a Sun shield.',
     notYet: 'not yet',
     lockedStamp: 'Visit the 7 planets to discover new destinations!',
     noPhotos: 'Take souvenir photos when you arrive on the planets!',
-    decorLocked: (need, have) => `You need ${need} stars for this pattern. You have ${have}. Keep traveling!`,
+    decorLocked: (n) => `Earn ${n} more star${n === 1 ? '' : 's'} to get this pattern. Keep traveling!`,
     nameOnRocket: (name) => `${name} on the rocket`,
     loadError: 'Oops, loading failed. Close and reopen the game.',
 
@@ -376,6 +425,10 @@ export default {
     goBack: 'Back to Earth',
     stamps: 'My stamps',
     photos: 'My photos',
+    tabRockets: 'Rockets',
+    tabPaint: 'Colors',
+    seeShield: 'See the shield',
+    later: 'Later',
     color: 'Color',
     fins: 'Fins',
     decor: 'Pattern',
@@ -396,7 +449,7 @@ export default {
     credits2: 'Music made with Suno. Liftoff sound: “Seamless rocket booster roar &amp; crackle”, freesound_community (Pixabay).',
     credits3: '3D engine: three.js (MIT license). Font: Nunito (SIL Open Font License).',
     privacy: 'Privacy',
-    privacy1: 'This game collects no data: no account, no ads, no purchases, no analytics. The first name, stars, stamps and souvenir photos stay only on this device and are erased by uninstalling the game. The voice is the device’s own; the microphone and camera are never used.',
+    privacy1: 'This game collects no data: no account, no ads, no purchases (rockets are bought with stars earned by playing, never with real money), no analytics. The first name, stars, stamps and souvenir photos stay only on this device and are erased by uninstalling the game. The voice is the device’s own; the microphone and camera are never used.',
     privacy2: 'Full policy: gomgom51.github.io/Rocket-to-planet/privacy.html',
     confirm: 'Go back to the home screen?',
     rotate: 'Turn your phone upright to play',
