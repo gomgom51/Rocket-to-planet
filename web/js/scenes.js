@@ -420,7 +420,7 @@ export class TravelScene {
     this.assets = assets;
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(55, 1, 0.1, 5000);
-    this.sky = createSky(assets.milkyway, { radius: 2400 });
+    this.sky = createSky(assets.space.nebula, { radius: 2400 });
     this.scene.add(this.sky);
     // Sun light from the upper right, slightly behind the viewer: the rocket
     // side we see is lit and planets show a soft terminator on the left.
