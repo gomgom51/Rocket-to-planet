@@ -15,7 +15,8 @@ const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export function buildCarnet(thumbs) {
   const stamps = $('stamps');
   stamps.innerHTML = '';
-  const ids = DESTINATIONS.concat(bonusUnlocked() ? BONUS : [], moonsUnlocked() ? MOONS : []);
+  // the Earth's stamp counts the trips back home
+  const ids = DESTINATIONS.concat('earth', bonusUnlocked() ? BONUS : [], moonsUnlocked() ? MOONS : []);
   ids.forEach((id, i) => {
     const p = PLANETS[id];
     const n = visitCount(id);

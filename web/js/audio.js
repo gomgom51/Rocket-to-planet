@@ -102,6 +102,28 @@ export const sfx = {
   catchStar() { if (ok()) [84, 88, 91, 96].forEach((n, i) => bell(NOTE(n), i * 0.05, 0.6, 0.07)); },
   hello() { if (ok()) { bell(NOTE(79), 0, 0.5, 0.12); bell(NOTE(76), 0.28, 0.7, 0.12); } },
   melody() { if (ok()) [72, 76, 79, 77, 84].forEach((n, i) => bell(NOTE(n), i * 0.13, 0.6, 0.09)); },
+  // one note of the singing stars (0 to 3: do, mi, sol, do)
+  note(i) { if (ok()) bell(NOTE([72, 76, 79, 84][i] || 72), 0, 0.9, 0.16); },
+  // ship's horn, low and soft
+  horn() { if (ok()) { bell(NOTE(55), 0, 1.3, 0.14); bell(NOTE(59), 0, 1.3, 0.1); } },
+  // landing on the sea: a wave of soft noise that opens and closes slowly
+  splash() {
+    if (!ok()) return;
+    const t0 = now();
+    const src = noiseSource(2.4);
+    const f = ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.setValueAtTime(500, t0);
+    f.frequency.exponentialRampToValueAtTime(2200, t0 + 0.35);
+    f.frequency.exponentialRampToValueAtTime(300, t0 + 2.2);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.16, t0 + 0.3);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 2.3);
+    src.connect(f).connect(g).connect(master);
+    src.start(t0);
+    src.stop(t0 + 2.4);
+  },
   unlock() { if (ok()) [72, 79, 76, 84, 88, 91].forEach((n, i) => bell(NOTE(n), i * 0.12, 1.4, 0.1)); },
   boing() {
     if (!ok()) return;

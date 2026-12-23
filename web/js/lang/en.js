@@ -2,11 +2,15 @@
 // missing here falls back to French. They are read aloud by the phone's voice,
 // so keep them short and simple.
 
+import { oneOf } from '../util.js';
+
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const NUMBERS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 // "a, b and c"
 const list = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0]);
+
+const EARTH_FACT = 'Earth is our home. It is the only planet where we know there are plants, animals and people!';
 
 export default {
   planets: {
@@ -33,6 +37,7 @@ export default {
     earth: {
       name: 'Earth', short: 'Earth',
       hint: 'Earth is blue and green, with white clouds.',
+      fact: EARTH_FACT,
     },
     mars: {
       name: 'Mars',
@@ -250,10 +255,58 @@ export default {
     stationReply: 'The astronauts wave back: hello, and have a good trip!',
     ship: 'A friendly spaceship is coming to say hello! Tap it!',
     shipTap: () => pick(['It does a twirl!', 'It’s happy!', 'Yippee!']),
-    asteroids: 'Asteroids! They are big rocks floating in space.',
     quizIntro: 'A little riddle from the onboard computer!',
     quizGood: (p) => `Well done! It’s ${p.name}!`,
     quizWrong: (p) => `No, that one is ${p.name}. Try again!`,
+
+    // the asteroid belt (on the way to Jupiter and beyond)
+    beltIntro: 'Here is the asteroid belt! Thousands of rocks, between Mars and Jupiter.',
+    beltHow: 'Slide your finger to steer the rocket, and catch the crystals!',
+    beltBump: 'Boing! The shield protects the rocket.',
+    beltEnd: oneOf(
+      'Well done, pilot! We crossed the asteroid belt!',
+      'Well done! In real life, asteroids are very far from each other.',
+      'Well done! The biggest thing in the belt is called Ceres: it is a dwarf planet.',
+    ),
+
+    // small games on the way
+    singIntro: 'Singing stars! Listen carefully to their music.',
+    singTurn: oneOf('Your turn! Tap the stars.', 'Now you play!', 'And now, it’s your turn!'),
+    singAgain: oneOf('Listen one more time.', 'Let’s listen again together.', 'Listen, I’ll show you.'),
+    singGood: oneOf('Well done! One more.', 'Great! Listen to the next one.', 'What lovely music! Let’s go on.'),
+    singEnd: 'Well done, what a beautiful concert in space!',
+    linesIntro: 'A constellation! Tap the stars in order: one, two, three…',
+    linesNext: (n) => `Find star number ${NUMBERS[n]}!`,
+    linesEnd: {
+      dipper: 'Well done! It’s the Big Dipper. It is part of the Great Bear!',
+      cassiopeia: 'Well done! It’s Cassiopeia. It looks like a zigzag!',
+      dolphin: 'Well done! It’s the Dolphin. It is jumping in the sky!',
+    },
+    crewIntro: 'Astronauts are floating in space! Tap them to bring them into the rocket.',
+    crewIdle: oneOf('There are still astronauts to bring back!', 'Tap an astronaut!'),
+    crewEnd: (n) => `Well done! You brought back ${NUMBERS[n]} astronauts. They say thank you!`,
+    satIntro: 'This satellite is broken! Some pieces are missing.',
+    shapes: { star: 'the star', heart: 'the heart', circle: 'the circle', square: 'the square', triangle: 'the triangle' },
+    satFind: (s) => `Find ${s}!`,
+    satWrong: (s, goal) => `That is ${s}. Look for ${goal}!`,
+    satGood: oneOf('Well done!', 'Yes, that’s it!', 'Perfect!', 'Great!'),
+    satEnd: 'The satellite is fixed! It can send messages to Earth again.',
+
+    // coming back to Earth
+    homeAsk: 'And now, would you like to go back to Earth?',
+    homeGo: (p) => `Goodbye, ${p.name}! We are going home.`,
+    homeSeen: 'Oh, look! A planet!',
+    airIntro: 'We are coming into Earth’s sky! The air gets hot and glows around the rocket.',
+    chuteIntro: 'Open the parachutes!',
+    chuteButton: 'Parachutes!',
+    chuteOpen: 'Well done! The parachutes are open. We are going down very gently.',
+    seaSoon: 'Look, the sea! We are going to land on the water.',
+    splash: 'Splash! We are back on Earth!',
+    boat: 'A boat is coming to pick us up! Wave hello!',
+    boatReply: 'Hello! Welcome home!',
+    homeTitle: (name) => (name ? `Welcome back, ${name}!` : 'Welcome back!'),
+    homeLine: (t) => `From Earth to ${t.name}, and back again!`,
+    homeSpeech: (t, name) => `Welcome back to Earth${name ? ', ' + name : ''}! What a great trip! From Earth to ${t.name}, and back home. ${EARTH_FACT}`,
 
     // arrival activities
     roverIntro: 'We are on Mars! Help the robot pick up the rocks. Tap a rock!',
@@ -320,6 +373,7 @@ export default {
     yes: 'Yes',
     no: 'No',
     again: 'Replay',
+    goBack: 'Back to Earth',
     stamps: 'My stamps',
     photos: 'My photos',
     color: 'Color',

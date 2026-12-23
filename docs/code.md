@@ -18,10 +18,24 @@ code »). Ce document ajoute ce qu'un agent doit savoir en plus.
 `ios/` : même principe avec WKWebView, projet fabriqué par XcodeGen
 (`ios/project.yml`) sur les machines macOS de GitHub. Inutilisé.
 
+## Petits jeux et retour
+
+* `playRound` (`main.js`) met quelque chose à chaque étape : la ceinture
+  (`runBelt`) juste avant le premier astre situé au-delà, sinon un petit jeu
+  (`MINIGAMES`, tirés à tour de rôle) ou une rencontre (`ENCOUNTERS`).
+* Les jeux reçoivent `tripApi(id)` : `api.say()` affiche et dit une phrase, puis
+  arrête le jeu si l'enfant a quitté le voyage ; `api.goal(n, total)` affiche les
+  points de progression.
+* `playReturn(fromId)` : le retour. `VictoryScene.setup(id, true)` dessine le
+  chemin inverse (l'autre moitié de l'ellipse).
+* Phrases souvent répétées : `oneOf(...)` (`util.js`), jamais deux fois la même de suite.
+* Essayer un jeu seul, dans la console : `game.debug.travel('mars')` puis
+  `game.debug.minigame('satellite')` ; `game.debug.activity('belt')` ou `('landing')`.
+
 ## Données gardées (`localStorage`)
 
 `fusee-planetes-settings-v1` (réglages), `fusee-planetes-progress-v1`
-(étoiles, tampons, style de la fusée), `fusee-planetes-photos-v1`,
+(étoiles, tampons, style de la fusée ; `visits.earth` compte les retours), `fusee-planetes-photos-v1`,
 `fusee-planetes-visited-v1` (ancien format, migré au démarrage), et la clé
 du verrou parental.
 

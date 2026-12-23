@@ -7,6 +7,8 @@
 // the article, so sentences such as "am ajuns la …" use `to(p)` instead.
 // Descriptions refer to "planeta" (feminine) so adjectives stay feminine.
 
+import { oneOf } from '../util.js';
+
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 // counting aloud (countdown, rocks): unu, doi, trei…
@@ -21,6 +23,8 @@ const TO = { earth: 'Pământ', moon: 'Lună', comet: 'cometă' };
 const to = (p) => TO[p.id] || p.name;
 // "a, b și c"
 const list = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} și ${names[names.length - 1]}` : names[0]);
+
+const EARTH_FACT = 'Pământul este casa noastră. Este singura planetă unde știm că există plante, animale și oameni!';
 
 export default {
   planets: {
@@ -47,6 +51,7 @@ export default {
     earth: {
       name: 'Pământul', short: 'Pământul',
       hint: 'Pământul este albastru și verde, cu nori albi.',
+      fact: EARTH_FACT,
     },
     mars: {
       name: 'Marte',
@@ -264,10 +269,58 @@ export default {
     stationReply: 'Astronauții îți fac și ei cu mâna: salut, și drum bun!',
     ship: 'O navă spațială prietenoasă vine să te salute! Atinge-o!',
     shipTap: () => pick(['Face o piruetă!', 'Este fericită!', 'Iupii!']),
-    asteroids: 'Asteroizi! Sunt pietre mari care plutesc în spațiu.',
     quizIntro: 'O mică ghicitoare de la computerul de bord!',
     quizGood: (p) => `Bravo! Este ${p.name}!`,
     quizWrong: (p) => `Nu, aceasta este ${p.name}. Mai încearcă!`,
+
+    // the asteroid belt (on the way to Jupiter and beyond)
+    beltIntro: 'Iată centura de asteroizi! Sunt mii de pietre, între Marte și Jupiter.',
+    beltHow: 'Mișcă degetul pe ecran ca să conduci racheta și prinde cristalele!',
+    beltBump: 'Boing! Scutul protejează racheta.',
+    beltEnd: oneOf(
+      'Bravo, pilot! Am traversat centura de asteroizi!',
+      'Bravo! În realitate, asteroizii sunt foarte departe unii de alții.',
+      'Bravo! Cel mai mare corp din centură se numește Ceres: este o planetă pitică.',
+    ),
+
+    // small games on the way
+    singIntro: 'Stele care cântă! Ascultă bine muzica lor.',
+    singTurn: oneOf('E rândul tău! Atinge stelele.', 'Acum cânți tu!', 'Și acum, e rândul tău!'),
+    singAgain: oneOf('Mai ascultă o dată.', 'Hai să ascultăm din nou împreună.', 'Ascultă, îți arăt eu.'),
+    singGood: oneOf('Bravo! Încă o dată.', 'Super! Ascultă ce urmează.', 'Ce muzică frumoasă! Mergem mai departe.'),
+    singEnd: 'Bravo, ce concert frumos în spațiu!',
+    linesIntro: 'O constelație! Atinge stelele în ordine: unu, doi, trei…',
+    linesNext: (n) => `Caută steaua numărul ${NUMBERS[n]}!`,
+    linesEnd: {
+      dipper: 'Bravo! Este Carul Mare. Face parte din Ursa Mare!',
+      cassiopeia: 'Bravo! Este Cassiopeia. Parcă este un zigzag!',
+      dolphin: 'Bravo! Este Delfinul. Sare pe cer!',
+    },
+    crewIntro: 'Niște astronauți plutesc în spațiu! Atinge-i ca să urce în rachetă.',
+    crewIdle: oneOf('Mai sunt astronauți de adus în rachetă!', 'Atinge un astronaut!'),
+    crewEnd: (n) => `Bravo! Ai adus ${NUMBERS[n]} astronauți în rachetă. Ei îți spun mulțumesc!`,
+    satIntro: 'Acest satelit este stricat! Îi lipsesc câteva piese.',
+    shapes: { star: 'steaua', heart: 'inima', circle: 'cercul', square: 'pătratul', triangle: 'triunghiul' },
+    satFind: (s) => `Găsește ${s}!`,
+    satWrong: (s, goal) => `Aici este ${s}. Caută ${goal}!`,
+    satGood: oneOf('Bravo!', 'Da, așa este!', 'Perfect!', 'Super!'),
+    satEnd: 'Satelitul este reparat! Poate trimite din nou mesaje spre Pământ.',
+
+    // coming back to Earth
+    homeAsk: 'Și acum, vrei să ne întoarcem pe Pământ?',
+    homeGo: (p) => `La revedere, ${p.name}! Mergem acasă.`,
+    homeSeen: 'Oh, uite! O planetă!',
+    airIntro: 'Intrăm în atmosfera Pământului! Aerul se încălzește și strălucește în jurul rachetei.',
+    chuteIntro: 'Deschide parașutele!',
+    chuteButton: 'Parașutele!',
+    chuteOpen: 'Bravo! Parașutele sunt deschise. Coborâm încet-încet.',
+    seaSoon: 'Uite marea! O să ne așezăm pe apă.',
+    splash: 'Pleosc! Ne-am întors pe Pământ!',
+    boat: 'Un vapor vine să ne ia! Fă-i cu mâna!',
+    boatReply: 'Salut! Bine ai venit acasă!',
+    homeTitle: (name) => (name ? `Bine ai revenit, ${name}!` : 'Bine ai revenit!'),
+    homeLine: (t) => `De pe Pământ până la ${to(t)} și înapoi!`,
+    homeSpeech: (t, name) => `Bine ai revenit pe Pământ${name ? ', ' + name : ''}! Ce călătorie frumoasă! De pe Pământ până la ${to(t)} și înapoi acasă. ${EARTH_FACT}`,
 
     // arrival activities
     roverIntro: 'Suntem pe Marte! Ajută robotul să adune pietrele. Atinge o piatră!',
@@ -338,6 +391,7 @@ export default {
     yes: 'Da',
     no: 'Nu',
     again: 'Din nou',
+    goBack: 'Înapoi pe Pământ',
     stamps: 'Ștampilele mele',
     photos: 'Fotografiile mele',
     color: 'Culoare',

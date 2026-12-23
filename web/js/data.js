@@ -3,6 +3,8 @@
 // them in when the game is in English.
 // Feel free to edit the sentences: they are read aloud by the phone's voice.
 
+import { oneOf } from './util.js';
+
 export const PLANETS = {
   mercury: {
     id: 'mercury', name: 'Mercure', tilt: 0.03, spin: 0.05,
@@ -34,6 +36,7 @@ export const PLANETS = {
     orbit: 3.1, mapSize: 0.40, size: 1.0,
     atmosphere: { color: [0.35, 0.62, 1.0], halo: 1.2, haze: 0.8 },
     hint: 'La Terre est bleue et verte, avec des nuages blancs.',
+    fact: 'La Terre est notre maison. C’est la seule planète où l’on connaît des plantes, des animaux et des gens !',
   },
   mars: {
     id: 'mars', name: 'Mars', tilt: 0.44, spin: 0.08,
@@ -339,10 +342,58 @@ export const TEXT = {
   stationReply: 'Les astronautes te répondent : coucou, et bon voyage !',
   ship: 'Un vaisseau ami vient nous dire bonjour ! Touche-le !',
   shipTap: () => pick(['Il fait une pirouette !', 'Il est content !', 'Youpi !']),
-  asteroids: 'Des astéroïdes ! Ce sont de gros cailloux qui flottent dans l’espace.',
   quizIntro: 'Petite devinette de l’ordinateur de bord !',
   quizGood: (p) => `Bravo ! C’est ${p.name} !`,
   quizWrong: (p) => `Non, ça, c’est ${p.name}. Essaie encore !`,
+
+  // the asteroid belt (on the way to Jupiter and beyond)
+  beltIntro: 'Voici la ceinture d’astéroïdes ! Ce sont des milliers de cailloux, entre Mars et Jupiter.',
+  beltHow: 'Glisse ton doigt pour guider la fusée, et attrape les cristaux !',
+  beltBump: 'Boing ! Le bouclier protège la fusée.',
+  beltEnd: oneOf(
+    'Bravo, pilote ! Nous avons traversé la ceinture d’astéroïdes !',
+    'Bravo ! En vrai, les astéroïdes sont très loin les uns des autres.',
+    'Bravo ! Le plus gros objet de la ceinture s’appelle Cérès : c’est une planète naine.',
+  ),
+
+  // small games on the way
+  singIntro: 'Des étoiles qui chantent ! Écoute bien leur musique.',
+  singTurn: oneOf('À toi ! Touche les étoiles.', 'À ton tour de jouer !', 'Et maintenant, c’est à toi !'),
+  singAgain: oneOf('Écoute encore une fois.', 'On réécoute ensemble.', 'Écoute, je te montre.'),
+  singGood: oneOf('Bravo ! Encore une.', 'Super ! Écoute la suite.', 'Quelle belle musique ! On continue.'),
+  singEnd: 'Bravo, quel beau concert dans l’espace !',
+  linesIntro: 'Une constellation ! Touche les étoiles dans l’ordre : un, deux, trois…',
+  linesNext: (n) => `Cherche l’étoile numéro ${NUMBERS[n]} !`,
+  linesEnd: {
+    dipper: 'Bravo ! C’est la Grande Casserole. Elle fait partie de la Grande Ourse !',
+    cassiopeia: 'Bravo ! C’est Cassiopée. On dirait un zigzag !',
+    dolphin: 'Bravo ! C’est le Dauphin. Il saute dans le ciel !',
+  },
+  crewIntro: 'Des astronautes flottent dans l’espace ! Touche-les pour les faire monter dans la fusée.',
+  crewIdle: oneOf('Il reste des astronautes à ramener !', 'Touche un astronaute !'),
+  crewEnd: (n) => `Bravo ! Tu as ramené ${NUMBERS[n]} astronautes. Ils te disent merci !`,
+  satIntro: 'Ce satellite est cassé ! Il lui manque des morceaux.',
+  shapes: { star: 'l’étoile', heart: 'le cœur', circle: 'le rond', square: 'le carré', triangle: 'le triangle' },
+  satFind: (s) => `Trouve ${s} !`,
+  satWrong: (s, goal) => `Ça, c’est ${s}. Cherche ${goal} !`,
+  satGood: oneOf('Bravo !', 'Oui, c’est ça !', 'Parfait !', 'Super !'),
+  satEnd: 'Le satellite est réparé ! Il peut de nouveau envoyer des messages à la Terre.',
+
+  // coming back to Earth
+  homeAsk: 'Et maintenant, veux-tu rentrer sur Terre ?',
+  homeGo: (p) => `Au revoir, ${p.name} ! On rentre à la maison.`,
+  homeSeen: 'Oh, regarde ! Une planète !',
+  airIntro: 'On rentre dans le ciel de la Terre ! L’air chauffe et brille autour de la fusée.',
+  chuteIntro: 'Ouvre les parachutes !',
+  chuteButton: 'Parachutes !',
+  chuteOpen: 'Bravo ! Les parachutes sont ouverts. On descend tout doucement.',
+  seaSoon: 'Regarde, la mer ! On va se poser sur l’eau.',
+  splash: 'Plouf ! Nous sommes revenus sur Terre !',
+  boat: 'Un bateau vient nous chercher ! Fais-lui coucou !',
+  boatReply: 'Coucou ! Bienvenue à la maison !',
+  homeTitle: (name) => (name ? `Bon retour, ${name} !` : 'Bon retour !'),
+  homeLine: (t) => `De la Terre jusqu’à ${t.name}, et retour !`,
+  homeSpeech: (t, name) => `Bon retour sur Terre${name ? ', ' + name : ''} ! Quel beau voyage ! De la Terre jusqu’à ${t.name}, et retour à la maison. ${PLANETS.earth.fact}`,
 
   // arrival activities
   roverIntro: 'Nous sommes sur Mars ! Aide le robot à ramasser les cailloux. Touche un caillou !',

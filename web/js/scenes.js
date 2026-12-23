@@ -507,6 +507,12 @@ export class TravelScene {
     return new Promise((resolve) => { this.timed.push({ obj, d: duration, t: 0, onUpdate, onDone, resolve }); });
   }
 
+  // Stop a timed effect before its end (its promise is never resolved).
+  removeTimed(obj) {
+    this.timed = this.timed.filter((e) => e.obj !== obj);
+    if (obj.parent) obj.parent.remove(obj);
+  }
+
   clearFx() {
     for (const e of this.timed) { if (e.onDone) e.onDone(); }
     this.timed = [];
@@ -917,6 +923,14 @@ export class VictoryScene {
     this.planets = {};
     this.t = 0;
     this.progress = 0;
+    this.window = { top: 0.42, bottom: -0.52 }; // free part of the screen (-1 to 1)
+  }
+
+  // Fit the map between the title and the buttons (both in CSS pixels).
+  setWindow(topPx, bottomPx, w, h) {
+    const top = 1 - (2 * topPx) / h;
+    this.window = { top, bottom: Math.min(top - 0.35, 1 - (2 * bottomPx) / h) };
+    this.resize(w, h);
   }
 
   restyle() { this.rocket.userData.applyStyle(getStyle(), settings.name.trim()); }
@@ -924,7 +938,8 @@ export class VictoryScene {
   // Angles (in the orbital plane) of the planets that are not part of the trip.
   static angles = { mercury: 3.5, venus: 5.5, mars: 0.55, jupiter: 2.6, saturn: 4.1, uranus: 5.2, neptune: 2.0 };
 
-  setup(destId) {
+  // back: the way home, from the destination to the Earth
+  setup(destId, back = false) {
     // clear previous
     this.dynamic.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
     this.scene.remove(this.dynamic);
@@ -932,6 +947,7 @@ export class VictoryScene {
     this.scene.add(this.dynamic);
     this.planets = {};
     this.destId = destId;
+    this.goalId = back ? 'earth' : destId;
     const dest = PLANETS[destId];
     const r1 = PLANETS.earth.orbit;
     const thE = Math.PI / 2;    // Earth: bottom of the screen
@@ -955,6 +971,16 @@ export class VictoryScene {
 
     // orbits of the planets (+ Pluto / the comet when they are the destination)
     for (const id of ORDER) orbitLine(circle(PLANETS[id].orbit), id === 'earth' || id === destId || id === parentId);
+    // the asteroid belt, between Mars and Jupiter
+    const belt = [];
+    for (let i = 0; i < 900; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const r = 4.42 + (Math.random() + Math.random() - 1) * 0.26;
+      belt.push(V3(Math.cos(a) * r, (Math.random() - 0.5) * 0.08, Math.sin(a) * r));
+    }
+    this.dynamic.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(belt), new THREE.PointsMaterial({
+      color: 0xb8a68c, size: 0.045, transparent: true, opacity: 0.75, depthWrite: false,
+    })));
     let cometOrbit = null;
     if (destId === 'pluto') orbitLine(circle(dest.orbit), true);
     if (destId === 'comet') {
@@ -1021,11 +1047,12 @@ export class VictoryScene {
       halo.scale.set(sc, sc, 1);
       p.group.add(halo);
       p.halo = halo;
+      halo.material.opacity = 0.45;
     }
 
     // route: half transfer ellipse (prograde, towards +x first), then the last
     // hop to a moon; a short arc for the Moon
-    const pts = [];
+    let pts = [];
     const earthPos = this.planets.earth.group.position.clone();
     if (nearEarth) {
       const ctrl = earthPos.clone().lerp(destPos, 0.5).add(V3(0.55, 0, 0.15));
@@ -1040,7 +1067,8 @@ export class VictoryScene {
         const phi = (i / 120) * Math.PI;
         const r = a * (1 - e * e) / (1 + (outward ? 1 : -1) * e * Math.cos(phi));
         const th = thE - phi;
-        pts.push(V3(Math.cos(th) * r, 0.02, Math.sin(th) * r));
+        // the way home is the other half of the ellipse
+        pts.push(V3(Math.cos(th) * r * (back ? -1 : 1), 0.02, Math.sin(th) * r));
       }
       if (parentId) {
         const last = pts[pts.length - 1];
@@ -1049,6 +1077,7 @@ export class VictoryScene {
         for (let i = 1; i <= 24; i++) pts.push(qb.getPoint(i / 24));
       }
     }
+    if (back) pts = pts.reverse();
     this.curve = new THREE.CatmullRomCurve3(pts);
     this.pathU = { uProgress: { value: 0 }, uTime: { value: 0 } };
     const mkTube = (radius, color, alpha, dashed) => new THREE.Mesh(
@@ -1087,7 +1116,8 @@ export class VictoryScene {
     center.y = 0;
     let dist = 20;
     const cam = this.camera;
-    const winX = 0.8, winTop = 0.42, winBottom = -0.52;
+    const winX = 0.8;
+    const { top: winTop, bottom: winBottom } = this.window;
     const ext = [];
     points.forEach((p) => { ext.push(p.clone().add(V3(0.7, 0, 0)), p.clone().add(V3(-0.7, 0, 0)), p.clone().add(V3(0, 0, 0.8)), p.clone().add(V3(0, 0, -0.9))); });
     for (let it = 0; it < 40; it++) {
@@ -1166,7 +1196,7 @@ export class VictoryScene {
         this.rocket.visible = false;
       }
     }
-    const dest = this.planets[this.destId];
+    const dest = this.planets[this.goalId];
     if (dest && dest.halo) {
       const pulse = this.progress >= 0.999 ? 0.55 + 0.35 * Math.sin(this.t * 3) : 0.45;
       dest.halo.material.opacity = pulse;
