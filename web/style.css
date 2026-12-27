@@ -107,6 +107,11 @@ button { font-family: inherit; font-weight: 900; color: inherit; border: 0; curs
 }
 .chip img { width: 34px; height: 34px; }
 .chip .target-ico { width: 26px; height: 26px; fill: var(--gold); }
+/* progress of a small game: one dot per thing to find */
+#goal { display: none; gap: 7px; margin-top: 10px; padding: 7px 12px; border-radius: 18px; background: rgba(10,16,36,0.6); pointer-events: none !important; }
+#goal.show { display: flex; }
+#goal i { width: 17px; height: 17px; border-radius: 50%; border: 2.5px solid rgba(255,255,255,0.55); transition: background 0.3s, transform 0.3s, border-color 0.3s; }
+#goal i.on { background: var(--gold); border-color: var(--gold); transform: scale(1.15); }
 #countdown {
   position: absolute; top: 18%; left: 0; right: 0; text-align: center; pointer-events: none !important;
   font-size: clamp(120px, 40vw, 220px); font-weight: 900; line-height: 1; color: #fff;
@@ -329,6 +334,11 @@ body[data-screen="loading"] .star-count { display: none; }
 .victory-foot .big-btn { min-height: 70px; }
 .victory-foot .big-btn.secondary { padding: 0 18px; }
 #again { padding: 0 24px; font-size: 26px; }
+/* way home: the big golden button, "play again" steps back while it is there */
+#go-back { display: none; padding: 0 30px; font-size: 27px; white-space: nowrap; }
+.victory-foot.with-return #go-back { display: inline-flex; }
+.victory-foot.with-return #again { background: linear-gradient(180deg, #5f7bd8, #3a55b0); color: #fff; font-size: 23px; }
+.victory-foot.with-return .row .big-btn { min-height: 58px; }
 #planet-grid { min-height: 0; }
 
 /* language choice: three buttons on one line */

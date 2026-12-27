@@ -1,5 +1,6 @@
 // Activities on arrival: Mars (rover picks up rocks), Saturn (catch ice
 // crystals in the rings), the Moon (plant a flag, jump in low gravity).
+// On the way: the asteroid belt (steer the rocket).
 // Each scene has run(api), update(dt), resize(w, h), onTap(x, y).
 
 import { THREE, createSky, createPlanet, createRocket } from './gfx.js';
@@ -10,6 +11,7 @@ import { getStyle } from './progress.js';
 import { settings } from './settings.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const pickOne = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
 function groundTex(base, spots, size = 512, repeat = 24, craters = false) {
   const c = document.createElement('canvas');
@@ -48,7 +50,7 @@ function groundTex(base, spots, size = 512, repeat = 24, craters = false) {
   return t;
 }
 
-function skyDome(top, horizon) {
+export function skyDome(top, horizon) {
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 16), new THREE.ShaderMaterial({
     uniforms: { uTop: { value: new THREE.Color(top) }, uHorizon: { value: new THREE.Color(horizon) } },
     vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
@@ -62,7 +64,7 @@ function skyDome(top, horizon) {
   return mesh;
 }
 
-class BaseActivity {
+export class BaseActivity {
   constructor() {
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(50, 1, 0.1, 3000);
@@ -592,6 +594,245 @@ export class MoonActivity extends BaseActivity {
     this.rocket.userData.update(dt);
     // idle breathing of the astronaut
     if (this.astro.position.y === 0) this.astro.userData.armL.rotation.z = 0.35 + Math.sin(this.t * 1.5) * 0.05;
+    this.updateTimed(dt);
+    this.sky.position.copy(this.camera.position);
+  }
+}
+
+// ===========================================================================
+// ASTEROID BELT: steer the rocket between the rocks and catch crystals.
+// The rocket goes where the finger is (tap or slide). Nothing can be lost:
+// rocks bounce softly on the shield, and crystals come closer to the rocket
+// when some have been missed.
+// ===========================================================================
+export class BeltActivity extends BaseActivity {
+  constructor(assets) {
+    super();
+    this.sky = createSky(assets.milkyway, { radius: 2500 });
+    this.scene.add(this.sky);
+    const light = new THREE.DirectionalLight(0xfff4e0, 3.0);
+    light.position.set(50, 60, 60);
+    this.scene.add(light, new THREE.AmbientLight(0x8090b0, 0.35));
+    this.scene.fog = new THREE.Fog(0x02030a, 90, 260);
+
+    // the belt all around: rocks streaming past, never in the rocket's way
+    const n = 260;
+    this.rocks = [];
+    this.inst = new THREE.InstancedMesh(rockGeometry(3.3, 1, 0.32),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true }), n);
+    this.inst.frustumCulled = false;
+    const tones = [0x8a7f72, 0x6f665d, 0x9b8468, 0x7b7672];
+    for (let i = 0; i < n; i++) {
+      let x;
+      let y;
+      do { x = (Math.random() - 0.5) * 110; y = (Math.random() - 0.5) * 70; } while (Math.hypot(x, y - 1) < 9);
+      this.rocks.push({
+        x, y, z: 25 - Math.random() * 285, s: 0.5 + Math.random() ** 2 * 3.6, a: Math.random() * 6,
+        axis: V3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(),
+      });
+      this.inst.setColorAt(i, new THREE.Color(tones[i % tones.length]));
+    }
+    this.scene.add(this.inst);
+
+    // the rocket, nose forward (-Z), centred on its holder
+    this.ship = new THREE.Group();
+    this.rocket = this.styledRocket();
+    this.rocket.rotation.x = -Math.PI / 2;
+    this.rocket.position.z = 1.2;
+    this.rocket.scale.setScalar(0.62);
+    this.ship.add(this.rocket);
+    this.shield = new THREE.Mesh(new THREE.SphereGeometry(1.75, 32, 20),
+      new THREE.MeshBasicMaterial({ color: 0x7fd4ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    this.ship.add(this.shield);
+    this.scene.add(this.ship);
+    this.target = V3();
+    this.vel = V3();
+    this.bounds = { x: 2, y0: -1.5, y1: 3 };
+    this.things = []; // crystals and rocks on the rocket's way
+    this.bumperGeo = [rockGeometry(12.1, 1, 0.32), rockGeometry(40.7, 1, 0.32)];
+    this.bumperMat = new THREE.MeshStandardMaterial({ color: 0x9b8468, roughness: 1, flatShading: true });
+    this.onBump = null;
+    this.onCatch = null;
+    this.onMiss = null;
+    this.magnet = 1.7;
+  }
+
+  resize(w, h) {
+    super.resize(w, h);
+    this.camera.position.set(0, 4.2, 12);
+    this.camera.lookAt(0, 1.2, -4);
+    this.camera.updateMatrixWorld();
+    // where the rocket may go: what is visible, above the text at the bottom
+    const low = this.planePoint(w * 0.86, h * 0.72);
+    const high = this.planePoint(w * 0.86, h * 0.24);
+    if (low && high) this.bounds = { x: Math.min(low.x, high.x, 5), y0: low.y, y1: high.y };
+  }
+
+  // Point of the rocket's plane (z = 0) under a screen point.
+  planePoint(x, y) {
+    return this.ray(x, y).intersectPlane(new THREE.Plane(V3(0, 0, 1), 0), V3());
+  }
+
+  steer(x, y) {
+    if (!this.steering) return;
+    const p = this.planePoint(x, y);
+    if (!p) return;
+    this.lastTap = this.t;
+    const b = this.bounds;
+    this.target.set(clamp(p.x, -b.x, b.x), clamp(p.y, b.y0, b.y1), 0);
+  }
+
+  onTap(x, y) { this.steer(x, y); }
+  onDrag(x, y) { this.steer(x, y); }
+
+  reset() {
+    this.timed.forEach((e) => { if (e.obj) this.scene.remove(e.obj); });
+    this.timed = [];
+    this.things.forEach((o) => this.scene.remove(o.obj));
+    this.things = [];
+    this.rocket.userData.applyStyle(getStyle(), settings.name.trim());
+    this.ship.position.set(0, 0.6, 0);
+    this.target.copy(this.ship.position);
+    this.vel.set(0, 0, 0);
+    this.shield.material.opacity = 0;
+    this.magnet = 1.7;
+    this.steering = false;
+    this.lastSpot = null;
+    this.onBump = this.onCatch = this.onMiss = null;
+  }
+
+  // A spot of the rocket's plane, away from the previous one.
+  spot() {
+    const b = this.bounds;
+    let p;
+    let tries = 0;
+    do {
+      p = V3((Math.random() * 2 - 1) * b.x, lerp(b.y0, b.y1, Math.random()), 0);
+    } while (this.lastSpot && p.distanceTo(this.lastSpot) < b.x && ++tries < 20);
+    this.lastSpot = p;
+    return p;
+  }
+
+  spawn(kind) {
+    const p = this.spot();
+    let obj;
+    if (kind === 'crystal') {
+      obj = createCrystal();
+    } else {
+      obj = new THREE.Group();
+      const mesh = new THREE.Mesh(pickOne(this.bumperGeo), this.bumperMat);
+      mesh.scale.setScalar(0.8 + Math.random() * 0.4);
+      obj.add(mesh);
+      obj.userData.mesh = mesh;
+    }
+    obj.position.set(p.x, p.y, -75);
+    this.scene.add(obj);
+    this.things.push({ kind, obj, push: null });
+  }
+
+  async run(api) {
+    this.reset();
+    const total = 6;
+    let caught = 0;
+    let missed = 0;
+    let bumped = false;
+    api.goal(0, total);
+    await api.say(TEXT.beltIntro);
+    this.steering = true;
+    api.banner(TEXT.beltHow);
+    api.speak(TEXT.beltHow);
+    this.idleReminder(api, TEXT.beltHow, () => caught >= total);
+    await new Promise((resolve) => {
+      this.onCatch = (pos) => {
+        if (caught >= total) return;
+        caught++;
+        this.sparkle(pos, 0x9fe6ff);
+        const s = this.toScreen(pos);
+        api.sfx.catchStar();
+        api.addStars(1, s.x, s.y);
+        api.goal(caught, total);
+        api.speak(TEXT.count(caught), { silentWait: false });
+        if (caught >= total) resolve();
+      };
+      this.onMiss = () => { missed++; if (missed >= 2) this.magnet = 2.6 + missed * 0.5; };
+      this.onBump = () => {
+        api.sfx.boing();
+        if (!bumped) { bumped = true; api.banner(TEXT.beltBump); api.speak(TEXT.beltBump, { silentWait: false }); }
+      };
+      (async () => {
+        for (let i = 0; caught < total; i++) {
+          this.spawn(i % 3 === 2 ? 'rock' : 'crystal');
+          await wait(1.7);
+        }
+      })();
+    });
+    this.steering = false;
+    this.target.set(0, 0.6, 0);
+    await wait(0.8);
+    await api.say(TEXT.beltEnd());
+    api.goal(null);
+  }
+
+  update(dt) {
+    this.t += dt;
+    const speed = 17;
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const p = V3();
+    const s = V3();
+    this.rocks.forEach((r, i) => {
+      r.z += speed * dt;
+      if (r.z > 25) r.z -= 285;
+      r.a += dt * 0.5;
+      m.compose(p.set(r.x, r.y, r.z), q.setFromAxisAngle(r.axis, r.a), s.setScalar(r.s));
+      this.inst.setMatrixAt(i, m);
+    });
+    this.inst.instanceMatrix.needsUpdate = true;
+
+    // the rocket glides to the finger and leans into the turn
+    const ship = this.ship;
+    const before = ship.position.clone();
+    ship.position.lerp(this.target, 1 - Math.exp(-4.5 * dt));
+    if (dt > 0) this.vel.lerp(ship.position.clone().sub(before).divideScalar(dt), 1 - Math.exp(-8 * dt));
+    ship.rotation.set(clamp(this.vel.y * 0.06, -0.5, 0.5) + 0.05, clamp(-this.vel.x * 0.07, -0.6, 0.6), clamp(-this.vel.x * 0.08, -0.7, 0.7));
+    this.rocket.userData.setThrust(0.55);
+    this.rocket.userData.update(dt);
+    this.shield.material.opacity *= Math.exp(-2.6 * dt);
+
+    for (let i = this.things.length - 1; i >= 0; i--) {
+      const o = this.things[i];
+      const pos = o.obj.position;
+      pos.z += speed * dt;
+      o.obj.userData.mesh.rotation.y += dt * 1.5;
+      const near = Math.hypot(pos.x - ship.position.x, pos.y - ship.position.y);
+      let gone = pos.z > 14;
+      if (o.kind === 'crystal' && !o.missed) {
+        if (near < this.magnet && pos.z > -14) {
+          const k = 1 - Math.exp(-6 * dt);
+          pos.x += (ship.position.x - pos.x) * k;
+          pos.y += (ship.position.y - pos.y) * k;
+        }
+        if (pos.z > -1.5) {
+          if (near < 1.2) { gone = true; if (this.onCatch) this.onCatch(pos.clone()); }
+          else if (pos.z > 1.5) { o.missed = true; if (this.onMiss) this.onMiss(); }
+        }
+      } else if (o.kind === 'rock') {
+        if (o.push) {
+          pos.addScaledVector(o.push, dt);
+        } else if (near < 1.5 && Math.abs(pos.z + 0.6) < 1.4) {
+          o.push = pos.clone().sub(ship.position).setZ(0);
+          if (o.push.lengthSq() < 0.01) o.push.set(1, 0.4, 0);
+          o.push.normalize().multiplyScalar(9).setZ(-speed - 10);
+          this.shield.material.opacity = 0.5;
+          if (this.onBump) this.onBump();
+        }
+        if (o.push && Math.hypot(pos.x, pos.y) > 60) gone = true;
+      }
+      if (gone) {
+        this.scene.remove(o.obj);
+        this.things.splice(i, 1);
+      }
+    }
     this.updateTimed(dt);
     this.sky.position.copy(this.camera.position);
   }

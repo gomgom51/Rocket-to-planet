@@ -13,6 +13,18 @@ export const easeInCubic = (t) => t * t * t;
 export const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 export const easeInQuad = (t) => t * t;
 
+// oneOf('a', 'b', 'c') → a function giving one of them at random, never the
+// same twice in a row (sentences that are said often).
+export function oneOf(...list) {
+  let last = -1;
+  return () => {
+    let i = Math.floor(Math.random() * list.length);
+    if (i === last) i = (i + 1) % list.length;
+    last = i;
+    return list[i];
+  };
+}
+
 // ---- cancellable game flow -------------------------------------------------
 // Every round gets a token; going back to the menu cancels it. Any await in
 // the game flow goes through `guard`, which throws if the round is cancelled.

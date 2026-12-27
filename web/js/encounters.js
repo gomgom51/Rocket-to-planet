@@ -1,10 +1,10 @@
 // Little surprises between two planets: shooting stars to catch, a comet,
-// a space station to wave at, a friendly ship, asteroids.
+// a space station to wave at, a friendly ship. (The games are in minigames.js.)
 // Each encounter is an async function (travel scene, api) that ends by itself;
 // nothing can be failed, taps only add fun and stars.
 
 import { THREE, createPlanet } from './gfx.js';
-import { createShootingStar, createStation, createFriendlyShip, rockGeometry, glowSprite } from './models.js';
+import { createShootingStar, createStation, createFriendlyShip, glowSprite } from './models.js';
 import { PLANETS, TEXT } from './data.js';
 import { smooth } from './util.js';
 
@@ -174,38 +174,4 @@ export async function ship(ts, api) {
   api.hideBanner();
 }
 
-// ---------------------------------------------------------------------------
-export async function asteroids(ts, api) {
-  const n = 46;
-  const geo = rockGeometry(3.3, 1, 0.32);
-  const mat = new THREE.MeshStandardMaterial({ color: 0x7d746a, roughness: 1, flatShading: true });
-  const inst = new THREE.InstancedMesh(geo, mat, n);
-  const rocks = [];
-  for (let i = 0; i < n; i++) {
-    let x;
-    let y;
-    do { x = (Math.random() - 0.5) * 60; y = (Math.random() - 0.5) * 50; } while (Math.hypot(x, y) < 9);
-    rocks.push({ x, y, z: -60 - Math.random() * 260, s: 0.6 + Math.random() * 2.2, r: V3(Math.random(), Math.random(), Math.random()), a: Math.random() * 6 });
-  }
-  inst.frustumCulled = false;
-  const obj = follow(ts, inst, V3());
-  obj.userData.camAligned = true;
-  api.banner(TEXT.asteroids);
-  api.speak(TEXT.asteroids);
-  const m = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  await ts.addTimed(obj, 9, (k, o, t, dt) => {
-    obj.userData.local.set(0, 0, 0);
-    rocks.forEach((r, i) => {
-      r.z += dt * 45;
-      r.a += dt * 0.6;
-      q.setFromAxisAngle(r.r.clone().normalize(), r.a);
-      m.compose(V3(r.x, r.y, r.z), q, V3(r.s, r.s, r.s));
-      inst.setMatrixAt(i, m);
-    });
-    inst.instanceMatrix.needsUpdate = true;
-  }, () => { geo.dispose(); mat.dispose(); });
-  api.hideBanner();
-}
-
-export const ENCOUNTERS = { shootingStars, comet, station, ship, asteroids };
+export const ENCOUNTERS = { shootingStars, comet, station, ship };

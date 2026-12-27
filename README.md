@@ -37,7 +37,21 @@ Les planètes déjà visitées reçoivent une étoile dorée dans le menu.
   réessaie jusqu’à trouver.
 * **Des rencontres pendant le voyage** : étoiles filantes à attraper, station
   spatiale à qui faire coucou, petit vaisseau ami qui fait des pirouettes,
-  comète, astéroïdes.
+  comète.
+* **Des petits jeux en route** : il se passe quelque chose à chaque étape, et
+  chaque voyage a au moins un petit jeu.
+  * **La ceinture d’astéroïdes** (pour aller vers Jupiter et plus loin) : guider
+    la fusée du doigt et attraper six cristaux ; les cailloux rebondissent
+    doucement sur le bouclier.
+  * **Les étoiles qui chantent** : écouter une mélodie de 2, 3 puis 4 notes et la rejouer.
+  * **La constellation** : toucher les étoiles dans l’ordre (Grande Casserole,
+    Cassiopée, Dauphin).
+  * **Les astronautes perdus** : les compter en les ramenant dans la fusée.
+  * **Le satellite cassé** : trouver le morceau qui a la bonne forme.
+* **Le retour sur Terre**, proposé sur l’écran de victoire : un petit jeu en
+  route, reconnaître la Terre, traverser l’atmosphère, ouvrir les parachutes, se
+  poser sur la mer et faire coucou au bateau. La carte montre le chemin du
+  retour, et la Terre a son tampon et sa photo dans le carnet.
 * **Une activité à l’arrivée** :
   * Mars : aider le robot à ramasser les cailloux qui brillent ;
   * Saturne : traverser les anneaux et attraper les cristaux de glace ;
@@ -186,7 +200,10 @@ formulaires des stores dans [store/listing.md](store/listing.md).
   * `js/i18n.js` : le choix de la langue (français, anglais ou roumain).
   * `js/scenes.js` : les scènes 3D (accueil, pas de tir, voyage, carte de victoire).
   * `js/encounters.js` : les rencontres pendant le voyage.
-  * `js/activities.js` : les activités à l’arrivée (Mars, Saturne, la Lune).
+  * `js/minigames.js` : les petits jeux entre deux planètes.
+  * `js/activities.js` : les activités à l’arrivée (Mars, Saturne, la Lune) et la
+    ceinture d’astéroïdes.
+  * `js/landing.js` : le retour sur Terre (atmosphère, parachutes, mer, bateau).
   * `js/screens.js` : le carnet de bord et « Ma fusée ».
   * `js/progress.js` : les étoiles, tampons, photos et le style de la fusée.
   * `js/main.js` : le déroulement de la partie et les écrans.
