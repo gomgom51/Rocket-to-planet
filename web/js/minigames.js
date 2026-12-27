@@ -81,8 +81,59 @@ function reminder(api, text) {
   return { poke() { quiet = 0; }, stop() { on = false; } };
 }
 
+// A big white hand with a pointing finger; the fingertip is the sprite's origin.
+function createPointingHand() {
+  const c = document.createElement('canvas');
+  c.width = 200;
+  c.height = 256;
+  const g = c.getContext('2d');
+  // rounded rectangle (ctx.roundRect is missing in older Android WebViews)
+  const round = (x, y, w, h, r) => {
+    g.moveTo(x + r, y);
+    g.arcTo(x + w, y, x + w, y + h, r);
+    g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r);
+    g.arcTo(x, y, x + w, y, r);
+    g.closePath();
+  };
+  const shape = () => {
+    g.beginPath();
+    round(68, 14, 38, 150, 19);    // pointing finger
+    round(68, 104, 104, 130, 34);  // palm
+    round(102, 88, 34, 70, 17);    // folded fingers
+    round(134, 98, 36, 70, 17);
+  };
+  const thumb = () => { g.save(); g.translate(52, 160); g.rotate(-0.6); g.beginPath(); round(-18, -48, 36, 100, 18); g.restore(); };
+  g.lineJoin = 'round';
+  g.lineWidth = 16;
+  g.strokeStyle = '#1b2745';
+  shape(); g.stroke();
+  thumb(); g.stroke();
+  g.fillStyle = '#ffffff';
+  shape(); g.fill();
+  thumb(); g.fill();
+  g.lineWidth = 5;
+  g.lineCap = 'round';
+  g.strokeStyle = '#9fb0cf';
+  g.beginPath();
+  g.moveTo(104, 122); g.lineTo(104, 154);
+  g.moveTo(136, 122); g.lineTo(136, 156);
+  g.stroke();
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const hand = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthTest: false, depthWrite: false, opacity: 0 }));
+  hand.center.set(87 / 200, 1 - 16 / 256);
+  hand.renderOrder = 20;
+  return hand;
+}
+
 // ---------------------------------------------------------------------------
 // Singing stars: listen to a short melody, then play it again.
+// Help grows with the mistakes (or when nothing is touched for a while):
+//   0  nothing
+//   1  the star to touch glows and beats
+//   2  a hand taps on it, the others become small, and the voice says its
+//      colour; a wrong touch no longer starts the melody again
 // ---------------------------------------------------------------------------
 export async function singingStars(ts, api) {
   const st = openStage(ts);
@@ -110,6 +161,30 @@ export async function singingStars(ts, api) {
     s.glow.material.opacity = lerp(s.glow.material.opacity, singing ? 0.9 : i === hint ? 0.45 : 0, 1 - Math.exp(-10 * dt));
   });
   const sing = (i) => { stars[i].sing = 0.5; api.sfx.note(i); };
+
+  // The strong help, drawn over the usual movements of the stars.
+  let level = 0;
+  const hand = createPointingHand();
+  st.group.add(hand);
+  const drawStars = st.onFrame;
+  stars.forEach((s) => { s.zoom = 1; });
+  st.onFrame = (t, dt) => {
+    drawStars(t, dt);
+    const guiding = level >= 2 && hint >= 0;
+    const tap = Math.abs(Math.sin(t * 3)); // 0: the finger touches the star
+    stars.forEach((s, i) => {
+      const goal = !guiding ? 1 : i === hint ? 1.22 - tap * 0.1 : 0.42;
+      s.zoom = lerp(s.zoom, goal, 1 - Math.exp(-9 * dt));
+      if (guiding || Math.abs(s.zoom - 1) > 0.01) s.obj.scale.setScalar(size * s.zoom);
+    });
+    hand.material.opacity = lerp(hand.material.opacity, guiding ? 1 : 0, 1 - Math.exp(-9 * dt));
+    if (guiding) {
+      const p = stars[hint].obj.position;
+      const h = st.hh * 0.3;
+      hand.scale.set(h * (200 / 256), h, 1);
+      hand.position.set(p.x + tap * 0.5, p.y - st.hh * (0.03 + tap * 0.07), 4);
+    }
+  };
   const play = async (seq) => {
     for (const i of seq) { sing(i); await api.wait(0.75); }
   };
@@ -131,20 +206,30 @@ export async function singingStars(ts, api) {
       const i = Math.floor(Math.random() * 4);
       if (i !== seq[seq.length - 1]) seq.push(i);
     }
-    let help = false;
+    level = Math.max(0, level - 1); // a little less help for the next melody
     for (let done = false; !done;) {
       await play(seq);
       await api.say(TEXT.singTurn());
-      const rem = reminder(api, TEXT.singTurn);
       let k = 0;
+      const showNext = () => { hint = level > 0 ? seq[k] : -1; };
+      const nextText = () => (level >= 2 ? TEXT.singTouch(TEXT.singColors[seq[k]]) : TEXT.singTurn());
+      const rem = reminder(api, () => {
+        level = Math.min(2, level + 1);
+        showNext();
+        return nextText();
+      });
       while (k < seq.length) {
-        hint = help ? seq[k] : -1;
+        showNext();
+        if (level >= 2) { api.banner(nextText()); api.speak(nextText(), { silentWait: false }); }
         const i = await touch();
         api.guard();
         rem.poke();
+        if (level >= 2 && i !== seq[k]) { api.sfx.gentle(); await api.wait(0.12); continue; }
         sing(i);
         if (i !== seq[k]) break;
         k++;
+        hint = -1;
+        if (level >= 2) await api.wait(0.45); // time to see the hand move
         await api.wait(0.12);
       }
       rem.stop();
@@ -153,8 +238,8 @@ export async function singingStars(ts, api) {
       if (k === seq.length) {
         done = true;
       } else {
-        // the melody again, then the star to touch lights up
-        help = true;
+        // the melody again, then more help
+        level = Math.min(2, level + 1);
         await api.say(TEXT.singAgain());
       }
     }
@@ -163,6 +248,7 @@ export async function singingStars(ts, api) {
     api.goal(r + 1, rounds.length);
     if (r < rounds.length - 1) await api.say(TEXT.singGood());
   }
+  level = 0;
   // everybody sings
   await api.wait(0.5);
   for (const i of [0, 1, 2, 3, 2, 3]) { sing(i); await api.wait(0.28); }
