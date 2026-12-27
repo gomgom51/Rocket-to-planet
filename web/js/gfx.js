@@ -3,6 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { COLORS, DEFAULT_STYLE } from './data.js';
 import { cometGeometry, createCometTails } from './models.js';
+import { buildHull, createShield, hullMaterial } from './rockets.js';
 
 export { THREE };
 
@@ -246,6 +247,12 @@ export function createPlanet(def, tex, { radius = 1, segments = 64, ringTex = nu
   let rings = null;
   let tails = null;
   let time = 0;
+  if (def && sun) {
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture, color: 0xffb040, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+    glow.scale.setScalar(radius * 5.5);
+    glow.visible = sun !== 'plain';
+    group.add(glow);
+  }
   if (comet) { tails = createCometTails(radius); group.add(tails); }
   if (def && def.atmosphere) { atmo = createAtmosphere(radius, def.atmosphere); group.add(atmo); }
   if (def && def.rings && ringTex) { rings = createRings(radius, ringTex); tilt.add(rings); }
@@ -424,8 +431,28 @@ export function paintRocket(g, w, h, style, name) {
   }
 }
 
+// Sheet metal seams, rivets and a little soot near the engines, over the paint.
+function paintPanels(g, w, h, light) {
+  g.fillStyle = light ? 'rgba(30,34,48,0.16)' : 'rgba(255,255,255,0.12)';
+  const rows = 7;
+  for (let j = 1; j < rows; j++) g.fillRect(0, (j / rows) * h - 1.5, w, 3);
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < 4; i++) {
+      const x = ((i + (j % 2) * 0.5 + 0.25) / 4) * w;
+      g.fillRect(x - 1.5, (j / rows) * h, 3, h / rows);
+    }
+    for (let x = 8; x < w; x += 32) g.fillRect(x, (j / rows) * h + 9, 4, 4);
+  }
+  const soot = g.createLinearGradient(0, h, 0, h * 0.8);
+  soot.addColorStop(0, 'rgba(30,24,20,0.3)');
+  soot.addColorStop(1, 'rgba(30,24,20,0)');
+  g.fillStyle = soot;
+  g.fillRect(0, h * 0.8, w, h * 0.2);
+}
+
 // ---------------------------------------------------------------------------
-// Rocket (built along +Y, origin at the base of the body)
+// Rocket (built along +Y, origin at the base of the body). The shape comes
+// from rockets.js: style.rocket; style.shield puts the Sun shield on its nose.
 // ---------------------------------------------------------------------------
 export function createRocket(style = DEFAULT_STYLE, name = '') {
   const root = new THREE.Group();
@@ -437,79 +464,19 @@ export function createRocket(style = DEFAULT_STYLE, name = '') {
   const bodyTex = new THREE.CanvasTexture(canvas);
   bodyTex.colorSpace = THREE.SRGBColorSpace;
   bodyTex.anisotropy = 4;
-  const paintMat = new THREE.MeshStandardMaterial({ map: bodyTex, roughness: 0.38, metalness: 0.12 });
-  const bodyMat = new THREE.MeshStandardMaterial({ color: 0xf2f2ee, roughness: 0.38, metalness: 0.12 });
-  const finMat = new THREE.MeshStandardMaterial({ color: 0xc41f2b, roughness: 0.38, metalness: 0.2 });
-  const metal = new THREE.MeshStandardMaterial({ color: 0x5e6168, roughness: 0.32, metalness: 0.85 });
-  const glass = new THREE.MeshStandardMaterial({ color: 0x1d3d66, roughness: 0.08, metalness: 0.6, emissive: 0x0a1a33 });
-  const R = 0.36;
-  const H = 2.9;  // cylinder height
-  const N = 1.45; // nose height
-
-  // rounded base + painted body cylinder (u = 0.5 faces +Z, the porthole side)
-  model.add(new THREE.Mesh(new THREE.LatheGeometry([
-    new THREE.Vector2(0.001, 0), new THREE.Vector2(0.30, 0), new THREE.Vector2(R, 0.12),
-  ], 48), bodyMat));
-  const cyl = new THREE.Mesh(new THREE.CylinderGeometry(R, R, H - 0.12, 64, 1, true, Math.PI, Math.PI * 2), paintMat);
-  cyl.position.y = 0.12 + (H - 0.12) / 2;
-  model.add(cyl);
-
-  // ogive nose: body colour, tip in the fin colour
-  const noseR = (t) => R * Math.pow(Math.max(0, 1 - t * t), 0.62);
-  const nosePts = (t0, t1) => {
-    const pts = [];
-    for (let i = 0; i <= 14; i++) {
-      const t = t0 + (t1 - t0) * (i / 14);
-      pts.push(new THREE.Vector2(Math.max(noseR(t), 0.001), H + t * N));
-    }
-    return pts;
+  const mats = {
+    paint: hullMaterial({ map: bodyTex, roughness: 0.38, metalness: 0.12 }),
+    body: hullMaterial({ roughness: 0.38, metalness: 0.12 }),
+    fins: hullMaterial({ roughness: 0.38, metalness: 0.2 }),
+    steelPaint: hullMaterial({ map: bodyTex, roughness: 0.24, metalness: 0.7, envMapIntensity: 1.3 }),
+    steelBody: hullMaterial({ roughness: 0.24, metalness: 0.7, envMapIntensity: 1.3 }),
+    metal: hullMaterial({ color: 0x7a7e88, roughness: 0.32, metalness: 0.85, envMapIntensity: 1 }),
+    dark: hullMaterial({ color: 0x24262c, roughness: 0.7, metalness: 0.15 }),
+    bell: hullMaterial({ color: 0x4a4d55, roughness: 0.35, metalness: 0.9, side: THREE.DoubleSide, envMapIntensity: 1 }),
+    glass: hullMaterial({ color: 0x1d3d66, roughness: 0.08, metalness: 0.6, emissive: 0x0a1a33, envMapIntensity: 1 }),
   };
-  model.add(new THREE.Mesh(new THREE.LatheGeometry(nosePts(0, 0.62), 48), bodyMat));
-  model.add(new THREE.Mesh(new THREE.LatheGeometry(nosePts(0.62, 1), 48), finMat));
 
-  function applyStyle(st, nm) {
-    const s = { ...DEFAULT_STYLE, ...(st || {}) };
-    paintRocket(canvas.getContext('2d'), canvas.width, canvas.height, s, s.name ? (nm || '') : '');
-    bodyTex.needsUpdate = true;
-    bodyMat.color.set(colorHex(s.body));
-    finMat.color.set(colorHex(s.fins));
-  }
-  applyStyle(style, name);
-
-  // porthole facing +Z
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.022, 10, 32), metal);
-  rim.position.set(0, 3.12, noseR(0.15) + 0.0);
-  rim.rotation.x = -0.25;
-  const win = new THREE.Mesh(new THREE.CircleGeometry(0.1, 32), glass);
-  win.position.copy(rim.position).add(new THREE.Vector3(0, 0, -0.005));
-  win.rotation.x = -0.25;
-  model.add(rim, win);
-
-  // fins
-  const finShape = new THREE.Shape();
-  finShape.moveTo(0, 1.15);
-  finShape.lineTo(0.6, 0.35);
-  finShape.lineTo(0.64, -0.22);
-  finShape.lineTo(0, 0.12);
-  finShape.closePath();
-  const finGeo = new THREE.ExtrudeGeometry(finShape, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 1 });
-  finGeo.translate(0, 0, -0.025);
-  for (let i = 0; i < 4; i++) {
-    const fin = new THREE.Mesh(finGeo, finMat);
-    const a = i * Math.PI / 2 + Math.PI / 4;
-    fin.position.set(Math.sin(a) * (R - 0.03), 0, Math.cos(a) * (R - 0.03));
-    fin.rotation.y = a - Math.PI / 2;
-    model.add(fin);
-  }
-
-  // engine bell
-  const bell = new THREE.LatheGeometry([
-    new THREE.Vector2(0.13, 0.02), new THREE.Vector2(0.15, -0.06), new THREE.Vector2(0.22, -0.26), new THREE.Vector2(0.27, -0.4),
-  ], 32);
-  const bellMesh = new THREE.Mesh(bell, new THREE.MeshStandardMaterial({ color: 0x3a3c42, roughness: 0.35, metalness: 0.9, side: THREE.DoubleSide }));
-  model.add(bellMesh);
-
-  // flame
+  // flames: one under each engine bell
   const flame = new THREE.Group();
   flame.position.y = -0.4;
   model.add(flame);
@@ -531,24 +498,70 @@ export function createRocket(style = DEFAULT_STYLE, name = '') {
       }`,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
   });
-  const cone = (r, h, mat) => {
+  const cone = (r, h) => {
     const g = new THREE.ConeGeometry(r, h, 24, 1, true);
     g.rotateX(Math.PI);
     g.translate(0, -h / 2, 0);
-    return new THREE.Mesh(g, mat);
+    return g;
   };
-  const outer = cone(0.3, 2.1, flameMat(0xffc46a, 0xff5a12, 1.0));
-  const inner = cone(0.17, 1.05, flameMat(0xffffff, 0xffd27a, 1.3));
+  const outerMat = flameMat(0xffc46a, 0xff5a12, 1.0);
+  const innerMat = flameMat(0xffffff, 0xffd27a, 1.3);
+  const outerGeo = cone(0.3, 2.1);
+  const innerGeo = cone(0.17, 1.05);
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture, color: 0xffa040, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
   glow.scale.set(1.8, 1.8, 1);
   glow.position.y = -0.25;
-  flame.add(outer, inner, glow);
+  const jets = new THREE.Group();
+  flame.add(jets, glow);
+
+  let hull = null;
+  let hullId = null;
+  let shield = null;
+  function setHull(id) {
+    if (hull) {
+      model.remove(hull.group);
+      hull.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+    }
+    hullId = id;
+    hull = buildHull(id, mats);
+    model.add(hull.group);
+    jets.clear();
+    hull.flames.forEach(({ x, z, s }) => {
+      const jet = new THREE.Group();
+      jet.add(new THREE.Mesh(outerGeo, outerMat), new THREE.Mesh(innerGeo, innerMat));
+      jet.position.set(x, 0, z);
+      jet.scale.set(s, 0.4 + 0.6 * s, s);
+      jets.add(jet);
+    });
+    if (shield) shield.fit(hull);
+  }
+
+  function applyStyle(st, nm) {
+    const s = { ...DEFAULT_STYLE, ...(st || {}) };
+    if (s.rocket !== hullId) setHull(s.rocket);
+    if (s.shield && !shield) {
+      shield = createShield();
+      shield.fit(hull);
+      model.add(shield.group);
+    }
+    if (shield) { shield.group.visible = !!s.shield; shield.setOpen(0); }
+    if (hull.tower) hull.tower.visible = !s.shield;
+    const g = canvas.getContext('2d');
+    paintRocket(g, canvas.width, canvas.height, s, s.name ? (nm || '') : '');
+    paintPanels(g, canvas.width, canvas.height, luminance(colorHex(s.body)) > 0.55);
+    bodyTex.needsUpdate = true;
+    for (const mat of [mats.body, mats.steelBody]) mat.color.set(colorHex(s.body));
+    mats.fins.color.set(colorHex(s.fins));
+  }
+  applyStyle(style, name);
 
   let thrust = 0;
   let time = 0;
   root.userData = {
     flame,
     applyStyle,
+    // Sun shield: 0 folded, 1 open
+    openShield(k) { if (shield) shield.setOpen(k); },
     setThrust(v) { thrust = v; },
     getThrust() { return thrust; },
     update(dt) {
@@ -556,8 +569,8 @@ export function createRocket(style = DEFAULT_STYLE, name = '') {
       flame.visible = thrust > 0.01;
       const f = 1 + Math.sin(time * 37) * 0.05 + (Math.random() - 0.5) * 0.08;
       flame.scale.set(0.6 + 0.4 * thrust, (0.25 + 0.75 * thrust) * f, 0.6 + 0.4 * thrust);
-      outer.material.uniforms.uTime.value = time;
-      inner.material.uniforms.uTime.value = time * 1.3;
+      outerMat.uniforms.uTime.value = time;
+      innerMat.uniforms.uTime.value = time * 1.3;
       glow.material.opacity = Math.min(1, thrust * 1.2);
     },
   };

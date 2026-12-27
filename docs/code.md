@@ -28,9 +28,29 @@ code »). Ce document ajoute ce qu'un agent doit savoir en plus.
   points de progression.
 * `playReturn(fromId)` : le retour. `VictoryScene.setup(id, true)` dessine le
   chemin inverse (l'autre moitié de l'ellipse).
+* Aide des étoiles qui chantent (27/12, demande de Clement : Tatiana ne remarque
+  pas l'étoile qui brille plus fort) : après deux erreurs ou un long silence, une
+  main montre l'étoile, les autres rapetissent et la voix dit sa couleur ; une
+  erreur ne fait alors plus recommencer. Pour tout nouveau jeu : la luminosité
+  seule n'est pas un indice suffisant.
 * Phrases souvent répétées : `oneOf(...)` (`util.js`), jamais deux fois la même de suite.
 * Essayer un jeu seul, dans la console : `game.debug.travel('mars')` puis
   `game.debug.minigame('satellite')` ; `game.debug.activity('belt')` ou `('landing')`.
+
+## Fusées, boutique et Soleil
+
+* `rockets.js` donne la forme (`HULLS`), `gfx.js` la peinture et les flammes.
+  Toutes les fusées ont la même hauteur (4,35) et des tuyères qui finissent à
+  y = -0,4 : une nouvelle fusée marche donc dans toutes les scènes. Ajouter
+  aussi une ligne dans `ROCKETS` (`data.js`) et son nom dans `lang/`.
+* `applyStyle()` change la forme, les couleurs et le bouclier. `wearShield(true)`
+  (`progress.js`) met le bouclier sur la fusée de toutes les scènes ; il n'est
+  porté que pour le voyage vers le Soleil.
+* Étoiles : `progress.stars` compte tout ce qui a été gagné (les décors en
+  dépendent et ne se perdent jamais), `progress.spent` ce qui est dépensé ;
+  le compteur affiche `purse()`, la différence.
+* Le Soleil est dans `PLANETS` mais pas dans `DESTINATIONS` (il ne compte pas
+  pour débloquer les lunes) ; `playRound` passe par `runSun`.
 
 ## Objets 3D réalistes (`models.js`)
 
@@ -50,7 +70,7 @@ code »). Ce document ajoute ce qu'un agent doit savoir en plus.
 ## Données gardées (`localStorage`)
 
 `fusee-planetes-settings-v1` (réglages), `fusee-planetes-progress-v1`
-(étoiles, tampons, style de la fusée ; `visits.earth` compte les retours), `fusee-planetes-photos-v1`,
+(étoiles gagnées et dépensées, fusées achetées `owned`, tampons, style de la fusée ; `visits.earth` compte les retours), `fusee-planetes-photos-v1`,
 `fusee-planetes-visited-v1` (ancien format, migré au démarrage), et la clé
 du verrou parental.
 
