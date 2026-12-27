@@ -297,6 +297,8 @@ export default {
     singIntro: 'Stele care cântă! Ascultă bine muzica lor.',
     singTurn: oneOf('E rândul tău! Atinge stelele.', 'Acum cânți tu!', 'Și acum, e rândul tău!'),
     singAgain: oneOf('Mai ascultă o dată.', 'Hai să ascultăm din nou împreună.', 'Ascultă, îți arăt eu.'),
+    singTouch: (color) => `Atinge steaua ${color}!`,
+    singColors: ['roșie', 'galbenă', 'verde', 'albastră'],
     singGood: oneOf('Bravo! Încă o dată.', 'Super! Ascultă ce urmează.', 'Ce muzică frumoasă! Mergem mai departe.'),
     singEnd: 'Bravo, ce concert frumos în spațiu!',
     linesIntro: 'O constelație! Atinge stelele în ordine: unu, doi, trei…',

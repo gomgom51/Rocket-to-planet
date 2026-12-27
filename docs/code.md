@@ -28,6 +28,11 @@ code »). Ce document ajoute ce qu'un agent doit savoir en plus.
   points de progression.
 * `playReturn(fromId)` : le retour. `VictoryScene.setup(id, true)` dessine le
   chemin inverse (l'autre moitié de l'ellipse).
+* Aide des étoiles qui chantent (27/12, demande de Clement : Tatiana ne remarque
+  pas l'étoile qui brille plus fort) : après deux erreurs ou un long silence, une
+  main montre l'étoile, les autres rapetissent et la voix dit sa couleur ; une
+  erreur ne fait alors plus recommencer. Pour tout nouveau jeu : la luminosité
+  seule n'est pas un indice suffisant.
 * Phrases souvent répétées : `oneOf(...)` (`util.js`), jamais deux fois la même de suite.
 * Essayer un jeu seul, dans la console : `game.debug.travel('mars')` puis
   `game.debug.minigame('satellite')` ; `game.debug.activity('belt')` ou `('landing')`.

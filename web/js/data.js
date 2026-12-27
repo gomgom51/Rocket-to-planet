@@ -382,6 +382,8 @@ export const TEXT = {
   singIntro: 'Des étoiles qui chantent ! Écoute bien leur musique.',
   singTurn: oneOf('À toi ! Touche les étoiles.', 'À ton tour de jouer !', 'Et maintenant, c’est à toi !'),
   singAgain: oneOf('Écoute encore une fois.', 'On réécoute ensemble.', 'Écoute, je te montre.'),
+  singTouch: (color) => `Touche l’étoile ${color} !`,
+  singColors: ['rouge', 'jaune', 'verte', 'bleue'],
   singGood: oneOf('Bravo ! Encore une.', 'Super ! Écoute la suite.', 'Quelle belle musique ! On continue.'),
   singEnd: 'Bravo, quel beau concert dans l’espace !',
   linesIntro: 'Une constellation ! Touche les étoiles dans l’ordre : un, deux, trois…',

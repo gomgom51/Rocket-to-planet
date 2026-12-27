@@ -283,6 +283,8 @@ export default {
     singIntro: 'Singing stars! Listen carefully to their music.',
     singTurn: oneOf('Your turn! Tap the stars.', 'Now you play!', 'And now, it’s your turn!'),
     singAgain: oneOf('Listen one more time.', 'Let’s listen again together.', 'Listen, I’ll show you.'),
+    singTouch: (color) => `Tap the ${color} star!`,
+    singColors: ['red', 'yellow', 'green', 'blue'],
     singGood: oneOf('Well done! One more.', 'Great! Listen to the next one.', 'What lovely music! Let’s go on.'),
     singEnd: 'Well done, what a beautiful concert in space!',
     linesIntro: 'A constellation! Tap the stars in order: one, two, three…',
