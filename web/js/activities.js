@@ -4,7 +4,10 @@
 // Each scene has run(api), update(dt), resize(w, h), onTap(x, y).
 
 import { THREE, createSky, createPlanet, createRocket } from './gfx.js';
-import { createRover, createAstronaut, createFlag, createCrystal, rockGeometry, glowSprite } from './models.js';
+import {
+  createRover, createAstronaut, createFlag, createCrystal, createMineral, createGround, createRockField, rockGeometry, rockMaterial, glowSprite,
+  sunWithShadows, castShadows,
+} from './models.js';
 import { PLANETS, TEXT, faceRotation } from './data.js';
 import { tween, wait, clamp, lerp, smooth, easeInOutCubic, easeOutCubic } from './util.js';
 import { getStyle } from './progress.js';
@@ -12,43 +15,6 @@ import { settings } from './settings.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const pickOne = (arr) => arr[Math.floor(Math.random() * arr.length)];
-
-function groundTex(base, spots, size = 512, repeat = 24, craters = false) {
-  const c = document.createElement('canvas');
-  c.width = c.height = size;
-  const g = c.getContext('2d');
-  g.fillStyle = base;
-  g.fillRect(0, 0, size, size);
-  for (let i = 0; i < 2200; i++) {
-    const [r, gg, b, a] = spots[Math.floor(Math.random() * spots.length)];
-    g.fillStyle = `rgba(${r},${gg},${b},${a * (0.5 + Math.random() * 0.5)})`;
-    g.beginPath();
-    g.arc(Math.random() * size, Math.random() * size, 1 + Math.random() * (i < 200 ? 18 : 5), 0, Math.PI * 2);
-    g.fill();
-  }
-  if (craters) {
-    for (let i = 0; i < 26; i++) {
-      const x = Math.random() * size;
-      const y = Math.random() * size;
-      const r = 6 + Math.random() * 30;
-      const grd = g.createRadialGradient(x - r * 0.2, y - r * 0.2, r * 0.2, x, y, r);
-      grd.addColorStop(0, 'rgba(60,60,60,0.35)');
-      grd.addColorStop(0.8, 'rgba(90,90,90,0.15)');
-      grd.addColorStop(0.95, 'rgba(235,235,235,0.35)');
-      grd.addColorStop(1, 'rgba(235,235,235,0)');
-      g.fillStyle = grd;
-      g.beginPath();
-      g.arc(x, y, r, 0, Math.PI * 2);
-      g.fill();
-    }
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(repeat, repeat);
-  t.anisotropy = 4;
-  return t;
-}
 
 export function skyDome(top, horizon) {
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 16), new THREE.ShaderMaterial({
@@ -62,6 +28,22 @@ export function skyDome(top, horizon) {
   }));
   mesh.renderOrder = -20;
   return mesh;
+}
+
+// Boulders lying around, away from the place where the game is played.
+function scatterRocks(scene, n, color, min, max) {
+  const field = createRockField(n, 18, { color });
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  for (let i = 0; i < n; i++) {
+    const s = min + Math.random() ** 2 * (max - min);
+    let x;
+    let z;
+    do { x = (Math.random() - 0.5) * 40; z = 1 - Math.random() * 42; } while (Math.abs(x) < 4 && z > -9);
+    q.setFromEuler(new THREE.Euler(Math.random() * 0.6, Math.random() * 6, 0));
+    field.setMatrixAt(i, m.compose(V3(x, s * 0.25, z), q, V3(s, s * 0.85, s)));
+  }
+  scene.add(castShadows(field.group));
 }
 
 export class BaseActivity {
@@ -168,37 +150,13 @@ export class MarsActivity extends BaseActivity {
     this.scene.fog = new THREE.Fog(0xe2b48c, 25, 260);
     const sun = new THREE.DirectionalLight(0xfff0dc, 2.6);
     sun.position.set(-30, 40, 25);
-    this.scene.add(sun, new THREE.HemisphereLight(0xf0c8a0, 0x6a3a22, 0.9));
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200),
-      new THREE.MeshStandardMaterial({ map: groundTex('#b5643a', [[150, 70, 40, 0.5], [190, 110, 70, 0.4], [110, 50, 30, 0.5], [210, 140, 100, 0.3]]), roughness: 1 }));
-    ground.rotation.x = -Math.PI / 2;
-    this.scene.add(ground);
-    // hills and boulders
-    const hillMat = new THREE.MeshStandardMaterial({ color: 0xa8603c, roughness: 1, flatShading: true });
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
-      const d = 90 + Math.random() * 120;
-      const h = 8 + Math.random() * 20;
-      const hill = new THREE.Mesh(new THREE.ConeGeometry(40 + Math.random() * 50, h, 7), hillMat);
-      hill.position.set(Math.cos(a) * d, h / 2 - 1, Math.sin(a) * d - 40);
-      this.scene.add(hill);
-    }
-    const boulderMat = new THREE.MeshStandardMaterial({ color: 0x7a3e26, roughness: 1, flatShading: true });
-    for (let i = 0; i < 40; i++) {
-      const b = new THREE.Mesh(rockGeometry(Math.random() * 50, 1, 0.35), boulderMat);
-      const s = 0.15 + Math.random() * 0.6;
-      b.scale.setScalar(s);
-      const x = (Math.random() - 0.5) * 40;
-      const z = -4 - Math.random() * 40;
-      if (Math.abs(x) < 4 && z > -9) continue;
-      b.position.set(x, s * 0.3, z);
-      b.rotation.y = Math.random() * 6;
-      this.scene.add(b);
-    }
+    this.scene.add(sunWithShadows(sun), new THREE.HemisphereLight(0xf0c8a0, 0x6a3a22, 0.7));
+    this.scene.add(createGround('mars_ground', { color: 0xc87244, hills: 25, seed: 3 }));
+    scatterRocks(this.scene, 46, 0xb0623c, 0.12, 0.7);
     this.rocket = this.styledRocket();
     this.rocket.position.set(-3.2, 0.4, -15);
-    this.scene.add(this.rocket);
-    this.rover = createRover();
+    this.scene.add(castShadows(this.rocket));
+    this.rover = castShadows(createRover());
     this.scene.add(this.rover);
     this.camera.position.set(0.6, 3.6, 7.5);
     this.camera.lookAt(0, 0.4, -2.2);
@@ -224,13 +182,10 @@ export class MarsActivity extends BaseActivity {
     });
     this.rocks = spots.map(([x, z], i) => {
       const obj = new THREE.Group();
-      const m = new THREE.Mesh(rockGeometry(i * 7.3, 0, 0.25), new THREE.MeshStandardMaterial({
-        color: colors[i], emissive: colors[i], emissiveIntensity: 0.35, roughness: 0.25, metalness: 0.3, flatShading: true,
-      }));
-      m.scale.setScalar(0.32);
-      m.position.y = 0.22;
-      const glow = glowSprite(colors[i], 1.4, 0.55);
-      glow.position.y = 0.3;
+      const m = castShadows(createMineral(colors[i], i));
+      m.scale.setScalar(1.15);
+      const glow = glowSprite(colors[i], 1.5, 0.4);
+      glow.position.y = 0.35;
       obj.add(m, glow);
       obj.position.set(x, 0, z);
       this.scene.add(obj);
@@ -313,8 +268,8 @@ export class MarsActivity extends BaseActivity {
     this.t += dt;
     this.rocks && this.rocks.forEach((r, i) => {
       if (!r.taken) {
-        r.mesh.rotation.y += dt * 0.8;
-        r.mesh.position.y = 0.22 + Math.sin(this.t * 2 + i) * 0.04;
+        r.mesh.rotation.y += dt * 0.5;
+        r.mesh.scale.setScalar(1.15 + Math.sin(this.t * 2 + i) * 0.05);
       }
     });
     this.rocket.userData.setThrust(0);
@@ -344,17 +299,14 @@ export class RingsActivity extends BaseActivity {
     // ring particles around the camera, streaming towards it
     const n = 1400;
     this.chunks = [];
-    const geo = rockGeometry(9.1, 0, 0.3);
-    const mat = new THREE.MeshStandardMaterial({ color: 0xd9d2c6, roughness: 0.9, flatShading: true });
-    this.inst = new THREE.InstancedMesh(geo, mat, n);
-    this.inst.frustumCulled = false;
+    this.inst = createRockField(n, 10, { color: 0xf4efe6, roughness: 0.75 });
     for (let i = 0; i < n; i++) {
       this.chunks.push({
         x: (Math.random() - 0.5) * 90, y: -1.2 - Math.random() * 2.5 + (Math.random() < 0.15 ? Math.random() * 3 : 0),
         z: -Math.random() * 260 + 20, s: 0.05 + Math.random() ** 3 * 0.9, a: Math.random() * 6, r: V3(Math.random(), Math.random(), Math.random()).normalize(),
       });
     }
-    this.scene.add(this.inst);
+    this.scene.add(this.inst.group);
     this.rocket = this.styledRocket();
     this.rocket.rotation.x = -Math.PI / 2;
     this.rocket.rotation.y = 1.0;
@@ -440,7 +392,7 @@ export class RingsActivity extends BaseActivity {
       m.compose(V3(c.x, c.y, c.z), q, V3(c.s, c.s, c.s));
       this.inst.setMatrixAt(i, m);
     });
-    this.inst.instanceMatrix.needsUpdate = true;
+    this.inst.update();
     for (let i = this.crystals.length - 1; i >= 0; i--) {
       const c = this.crystals[i];
       c.obj.position.z += speed * dt;
@@ -471,23 +423,9 @@ export class MoonActivity extends BaseActivity {
     this.scene.add(this.sky);
     const sun = new THREE.DirectionalLight(0xffffff, 3.2);
     sun.position.set(-20, 18, 12);
-    this.scene.add(sun, new THREE.AmbientLight(0x8a90a0, 0.25));
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200),
-      new THREE.MeshStandardMaterial({ map: groundTex('#8d8c88', [[120, 120, 118, 0.5], [160, 160, 156, 0.4], [90, 90, 88, 0.5]], 512, 30, true), roughness: 1 }));
-    ground.rotation.x = -Math.PI / 2;
-    this.scene.add(ground);
-    this.ground = ground;
-    const rockMat = new THREE.MeshStandardMaterial({ color: 0x8a8984, roughness: 1, flatShading: true });
-    for (let i = 0; i < 30; i++) {
-      const b = new THREE.Mesh(rockGeometry(Math.random() * 40, 1, 0.3), rockMat);
-      const s = 0.1 + Math.random() * 0.5;
-      b.scale.setScalar(s);
-      const x = (Math.random() - 0.5) * 36;
-      const z = -3 - Math.random() * 40;
-      if (Math.abs(x) < 3 && z > -6) continue;
-      b.position.set(x, s * 0.25, z);
-      this.scene.add(b);
-    }
+    this.scene.add(sunWithShadows(sun), new THREE.AmbientLight(0x8a90a0, 0.22));
+    this.scene.add(createGround('moon_ground', { color: 0xa9a7a2, hills: 26, seed: 7, tile: 18 }));
+    scatterRocks(this.scene, 40, 0xb2b0aa, 0.08, 0.55);
     // the Earth in the black sky
     this.earth = createPlanet(PLANETS.earth, assets.small.earth, { radius: 14, segments: 48 });
     this.earth.group.position.set(-26, 52, -240);
@@ -496,8 +434,8 @@ export class MoonActivity extends BaseActivity {
     this.scene.add(this.earth.group);
     this.rocket = this.styledRocket();
     this.rocket.position.set(2.4, 0.4, -6);
-    this.scene.add(this.rocket);
-    this.astro = createAstronaut();
+    this.scene.add(castShadows(this.rocket));
+    this.astro = castShadows(createAstronaut());
     this.scene.add(this.astro);
     this.camera.position.set(0, 2.3, 6.8);
     this.camera.lookAt(0, 1.1, -0.5);
@@ -560,7 +498,7 @@ export class MoonActivity extends BaseActivity {
   }
 
   async plantFlag(pos, api) {
-    const flag = createFlag(settings.name.trim());
+    const flag = castShadows(createFlag(settings.name.trim()));
     flag.position.copy(pos).setY(3);
     this.scene.add(flag);
     this.flag = flag;
@@ -577,10 +515,12 @@ export class MoonActivity extends BaseActivity {
     await tween(2.2, (k) => {
       a.position.y = y0 + 4 * H * k * (1 - k);
       const arms = Math.sin(k * Math.PI);
-      ud.armL.rotation.z = 0.35 + arms * 1.6;
-      ud.armR.rotation.z = -0.35 - arms * 1.6;
-      ud.legL.rotation.x = arms * 0.3;
-      ud.legR.rotation.x = -arms * 0.3;
+      ud.armL.rotation.z = -0.35 - arms * 1.6;
+      ud.armR.rotation.z = 0.35 + arms * 1.6;
+      ud.legL.rotation.x = -arms * 0.6;
+      ud.shinL.rotation.x = arms * 0.8;
+      ud.legR.rotation.x = arms * 0.1;
+      ud.shinR.rotation.x = arms * 0.5;
     });
     a.position.y = 0;
     this.puff(a.position.clone().setY(0.1), 0xbfbfbb, 8);
@@ -593,7 +533,7 @@ export class MoonActivity extends BaseActivity {
     this.rocket.userData.setThrust(0);
     this.rocket.userData.update(dt);
     // idle breathing of the astronaut
-    if (this.astro.position.y === 0) this.astro.userData.armL.rotation.z = 0.35 + Math.sin(this.t * 1.5) * 0.05;
+    if (this.astro.position.y === 0) this.astro.userData.armL.rotation.z = -0.35 - Math.sin(this.t * 1.5) * 0.05;
     this.updateTimed(dt);
     this.sky.position.copy(this.camera.position);
   }
@@ -608,7 +548,7 @@ export class MoonActivity extends BaseActivity {
 export class BeltActivity extends BaseActivity {
   constructor(assets) {
     super();
-    this.sky = createSky(assets.milkyway, { radius: 2500 });
+    this.sky = createSky(assets.space.nebula, { radius: 2500 });
     this.scene.add(this.sky);
     const light = new THREE.DirectionalLight(0xfff4e0, 3.0);
     light.position.set(50, 60, 60);
@@ -618,10 +558,8 @@ export class BeltActivity extends BaseActivity {
     // the belt all around: rocks streaming past, never in the rocket's way
     const n = 260;
     this.rocks = [];
-    this.inst = new THREE.InstancedMesh(rockGeometry(3.3, 1, 0.32),
-      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true }), n);
-    this.inst.frustumCulled = false;
-    const tones = [0x8a7f72, 0x6f665d, 0x9b8468, 0x7b7672];
+    this.inst = createRockField(n, 20, {});
+    const tones = [0xb5a794, 0x978b7f, 0xc4a988, 0xa39c96];
     for (let i = 0; i < n; i++) {
       let x;
       let y;
@@ -632,7 +570,7 @@ export class BeltActivity extends BaseActivity {
       });
       this.inst.setColorAt(i, new THREE.Color(tones[i % tones.length]));
     }
-    this.scene.add(this.inst);
+    this.scene.add(this.inst.group);
 
     // the rocket, nose forward (-Z), centred on its holder
     this.ship = new THREE.Group();
@@ -649,8 +587,6 @@ export class BeltActivity extends BaseActivity {
     this.vel = V3();
     this.bounds = { x: 2, y0: -1.5, y1: 3 };
     this.things = []; // crystals and rocks on the rocket's way
-    this.bumperGeo = [rockGeometry(12.1, 1, 0.32), rockGeometry(40.7, 1, 0.32)];
-    this.bumperMat = new THREE.MeshStandardMaterial({ color: 0x9b8468, roughness: 1, flatShading: true });
     this.onBump = null;
     this.onCatch = null;
     this.onMiss = null;
@@ -720,7 +656,8 @@ export class BeltActivity extends BaseActivity {
       obj = createCrystal();
     } else {
       obj = new THREE.Group();
-      const mesh = new THREE.Mesh(pickOne(this.bumperGeo), this.bumperMat);
+      const shape = pickOne([0, 1, 2]);
+      const mesh = new THREE.Mesh(rockGeometry(shape, 40), rockMaterial(shape, { color: 0xd0b494 }));
       mesh.scale.setScalar(0.8 + Math.random() * 0.4);
       obj.add(mesh);
       obj.userData.mesh = mesh;
@@ -787,7 +724,7 @@ export class BeltActivity extends BaseActivity {
       m.compose(p.set(r.x, r.y, r.z), q.setFromAxisAngle(r.axis, r.a), s.setScalar(r.s));
       this.inst.setMatrixAt(i, m);
     });
-    this.inst.instanceMatrix.needsUpdate = true;
+    this.inst.update();
 
     // the rocket glides to the finger and leans into the turn
     const ship = this.ship;

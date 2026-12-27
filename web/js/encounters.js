@@ -4,7 +4,7 @@
 // nothing can be failed, taps only add fun and stars.
 
 import { THREE, createPlanet } from './gfx.js';
-import { createShootingStar, createStation, createFriendlyShip, glowSprite } from './models.js';
+import { createShootingStar, createStation, createFriendlyShip, createAstronaut, createTether, glowSprite } from './models.js';
 import { PLANETS, TEXT } from './data.js';
 import { smooth } from './util.js';
 
@@ -62,26 +62,19 @@ export async function shootingStars(ts, api) {
   });
   const total = 6;
   for (let i = 0; i < total; i++) {
-    const obj = createShootingStar();
     const dir = Math.random() < 0.5 ? -1 : 1;
+    const obj = createShootingStar(Math.atan2(dir * 12, 7)); // the tail points back along the way
     const sx = -dir * (3 + Math.random() * 4);
     const sy = 7 + Math.random() * 8;
     const from = V3(sx, sy, -40);
     const to = V3(sx + dir * 12, sy - 7, -40);
+    obj.scale.setScalar(1.5);
     const st = { obj, caught: false };
     live.push(st);
     follow(ts, obj, from.clone());
-    const trail = obj.userData.trail;
     ts.addTimed(obj, 5.2, (k, o, t, dt) => {
-      const p = from.clone().lerp(to, k);
-      obj.userData.local.copy(p);
-      trail.forEach((t, j) => {
-        t.position.set(-dir * (j + 1) * 0.55, (j + 1) * 0.32, 0);
-        t.material.opacity = (0.5 - j * 0.07) * (1 - k * 0.5);
-      });
-      obj.userData.star.material.rotation += dt * 3;
-      const tw = 2.6 + Math.sin(k * 40) * 0.3;
-      obj.userData.star.scale.set(tw, tw, 1);
+      obj.userData.local.copy(from).lerp(to, k);
+      obj.userData.update(dt, Math.min(1, k * 8, (1 - k) * 5));
     });
     await api.wait(0.85);
   }
@@ -110,16 +103,31 @@ export async function comet(ts, api) {
 
 // ---------------------------------------------------------------------------
 export async function station(ts, api) {
+  // the station, and an astronaut working outside at the end of a line
   const st = createStation();
-  st.scale.setScalar(1.4);
-  st.rotation.set(0.5, 0.6, 0.15);
-  const obj = follow(ts, st, V3());
+  st.scale.setScalar(0.92);
+  st.position.set(0.4, 5.9, -5);
+  st.rotation.set(0.5, -0.42, 0.36);
+  const astro = createAstronaut();
+  astro.scale.setScalar(1.55);
+  astro.position.set(-1.95, 0.1, 1.5);
+  astro.rotation.set(0.05, 0.35, 0.14);
+  const limbs = astro.userData;
+  limbs.legL.rotation.x = -0.35;
+  limbs.shinL.rotation.x = 0.6;
+  limbs.shinR.rotation.x = 0.35;
+  const group = new THREE.Group();
+  group.userData.camAligned = true;
+  group.add(st, astro, createTether([V3(-1.9, 1.9, 1.1), V3(-3.5, 2.9, 0), V3(-1.3, 3.7, -2), V3(0.1, 4.9, -4)]));
   api.banner(TEXT.station);
   api.speak(TEXT.station);
+  const obj = follow(ts, group, V3(0, 0, -200));
   let waved = false;
+  let hello = 0;
   const wave = () => {
     if (waved) return;
     waved = true;
+    hello = 5;
     st.userData.wave();
     api.sfx.hello();
     api.addStars(1);
@@ -130,13 +138,21 @@ export async function station(ts, api) {
   api.showButton(TEXT.wave, wave);
   ts.setTapHandler((x, y) => {
     const p = toScreen(ts, st.getWorldPosition(V3()));
-    if (Math.hypot(p.x - x, p.y - y) < 150) wave();
+    const a = toScreen(ts, astro.localToWorld(V3(0, 1, 0)));
+    if (Math.min(Math.hypot(p.x - x, p.y - y), Math.hypot(a.x - x, a.y - y)) < 150) wave();
   });
-  const from = V3(7, 6, -70);
-  const to = V3(9, 3, -12);
+  const from = V3(6, 22, -110);
+  const to = V3(0, 0, -17);
+  const past = V3(-9, 5, 6);
   await ts.addTimed(obj, 11, (k, o, t, dt) => {
-    obj.userData.local.copy(from).lerp(to, smooth(k));
+    // comes closer, stays a while, then slides past
+    if (k < 0.85) obj.userData.local.copy(from).lerp(to, 1 - (1 - Math.min(1, k / 0.35)) ** 3);
+    else obj.userData.local.copy(to).lerp(past, smooth((k - 0.85) / 0.15) ** 2);
     st.userData.update(dt);
+    st.rotation.z = 0.36 + Math.sin(t * 0.3) * 0.05;
+    hello = Math.max(0, hello - dt);
+    limbs.armR.rotation.z = hello > 0 ? 2.45 + Math.sin(t * 9) * 0.35 : 1.1 + Math.sin(t * 1.2) * 0.15;
+    limbs.legR.rotation.x = Math.sin(t * 0.9) * 0.15;
   });
   ts.setTapHandler(null);
   api.hideButton();
@@ -146,14 +162,14 @@ export async function station(ts, api) {
 // ---------------------------------------------------------------------------
 export async function ship(ts, api) {
   const sh = createFriendlyShip();
-  sh.scale.setScalar(1.3);
-  const obj = follow(ts, sh, V3(-16, 5, -26));
+  sh.scale.setScalar(1.35);
+  const obj = follow(ts, sh, V3(-18, 7, -34));
   api.banner(TEXT.ship);
   api.speak(TEXT.ship);
   let taps = 0;
   ts.setTapHandler((x, y) => {
     const p = toScreen(ts, sh.getWorldPosition(V3()));
-    if (Math.hypot(p.x - x, p.y - y) < 120) {
+    if (Math.hypot(p.x - x, p.y - y) < 150) {
       sh.userData.pirouette();
       api.sfx.melody();
       if (taps < 3) api.addStars(1, x, y);
@@ -161,11 +177,11 @@ export async function ship(ts, api) {
       if (taps === 1) api.banner(TEXT.shipTap());
     }
   });
-  const hover = V3(-3.2, 5.5, -22);
+  const hover = V3(0.1, 3.9, -17.5);
   await ts.addTimed(obj, 11, (k, o, t, dt) => {
     let p;
-    if (k < 0.18) p = V3(-16, 5, -26).lerp(hover, smooth(k / 0.18));
-    else if (k < 0.82) p = hover.clone().add(V3(Math.sin(t * 1.3) * 1.2, Math.sin(t * 2.1) * 0.6, 0));
+    if (k < 0.18) p = V3(-18, 7, -34).lerp(hover, smooth(k / 0.18));
+    else if (k < 0.82) p = hover.clone().add(V3(Math.sin(t * 1.3) * 0.45, Math.sin(t * 2.1) * 0.35, 0));
     else p = hover.clone().lerp(V3(18, 12, -60), smooth((k - 0.82) / 0.18));
     obj.userData.local.copy(p);
     sh.userData.update(dt);

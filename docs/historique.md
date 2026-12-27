@@ -15,6 +15,7 @@
 | 16/12 | #5 | Six nouvelles lunes |
 | 17/12 | #6 | Verrou parental (jeu + modèle) |
 | 23/12 | #9 | Retour sur Terre, ceinture d'astéroïdes et quatre petits jeux en route |
+| 23/12 | #10 | Look réaliste : rencontres, petits jeux, Lune, Mars, anneaux, parachutes, bateau |
 
 ## Reste à faire
 

@@ -4,6 +4,7 @@ import { applyDomTexts, setLanguage, fmtDate, onLanguageChange, LANG } from './i
 import { initParentLock } from './parentlock.js';
 import { LOCK_TEXTS } from './lang/parentlock-texts.js';
 import { THREE, loadTexture, releaseTexture, planetTexUrl } from './gfx.js';
+import { initModels, SPACE_TEXTURES, spaceTexUrl } from './models.js';
 import { HomeScene, LaunchScene, TravelScene, VictoryScene, renderThumbnails } from './scenes.js';
 import { MarsActivity, RingsActivity, MoonActivity, BeltActivity } from './activities.js';
 import { ENCOUNTERS } from './encounters.js';
@@ -33,6 +34,7 @@ const canvas = $('scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setClearColor(0x02030a, 1);
+renderer.shadowMap.enabled = true; // only the Moon and Mars have shadows
 
 let W = 1;
 let H = 1;
@@ -140,7 +142,7 @@ function giveStars(n = 1, x, y) {
 // ---------------------------------------------------------------------------
 // Loading
 // ---------------------------------------------------------------------------
-const assets = { small: {} };
+const assets = { small: {}, space: {} };
 let thumbs = {};
 
 async function loadAll() {
@@ -150,10 +152,12 @@ async function loadAll() {
     ['earth', planetTexUrl('earth')],
   ];
   ALL_BODIES.concat(['sun']).forEach((id) => jobs.push(['small:' + id, planetTexUrl(id, true)]));
+  SPACE_TEXTURES.forEach((name) => jobs.push(['space:' + name, spaceTexUrl(name), { srgb: !name.endsWith('_n') }]));
   let done = 0;
-  await Promise.all(jobs.map(async ([key, url]) => {
-    const t = await loadTexture(url);
+  await Promise.all(jobs.map(async ([key, url, options]) => {
+    const t = await loadTexture(url, options);
     if (key.startsWith('small:')) assets.small[key.slice(6)] = t;
+    else if (key.startsWith('space:')) assets.space[key.slice(6)] = t;
     else assets[key] = t;
     done++;
     $('bar-fill').style.width = `${Math.round((done / jobs.length) * 90)}%`;
@@ -1084,6 +1088,7 @@ function frame() {
     return;
   }
   api.textures.cometSmall = assets.small.comet;
+  initModels(renderer, assets.space);
   scenes = {
     home: new HomeScene(assets),
     launch: new LaunchScene(assets),
